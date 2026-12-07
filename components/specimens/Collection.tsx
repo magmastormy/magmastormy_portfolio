@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { animate, stagger } from "animejs";
 import type { Specimen } from "@/app/content";
 import { paintSpecimenParts, type SpecimenParts } from "./species";
+import { dropIntoWater } from "../water/Ripples";
 
 /** Entomologist's pin: a glossy head and a shaft whose shadow falls down-right. */
 function Pin() {
@@ -32,7 +34,18 @@ function Pin() {
  * open and close (each at its own pace), and flutter when you hover. Pure CSS
  * animations on two images, so it all runs on the compositor.
  */
-function LiveSpecimen({ parts, alt, index }: { parts: SpecimenParts; alt: string; index: number }) {
+function LiveSpecimen({
+  parts,
+  alt,
+  index,
+  onBeat,
+}: {
+  parts: SpecimenParts;
+  alt: string;
+  index: number;
+  /** called once per wing cycle (each time the wings come back down) */
+  onBeat?: () => void;
+}) {
   // deterministic per specimen, so the collection never breathes in unison
   const dur = 5.2 + ((index * 1.7) % 3.1);
   const delay = -((index * 2.3) % dur);
@@ -45,7 +58,7 @@ function LiveSpecimen({ parts, alt, index }: { parts: SpecimenParts; alt: string
       className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(.2,.7,.2,1)] [perspective:1100px] group-hover:-translate-y-2"
     >
       <div className="absolute inset-0 [transform-style:preserve-3d]">
-        <div className="specimen-wing-l absolute left-0 top-0 h-full w-1/2" style={timing}>
+        <div className="specimen-wing-l absolute left-0 top-0 h-full w-1/2" style={timing} onAnimationIteration={onBeat}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={parts.wing} alt="" draggable={false} className={`h-full w-full select-none ${shadow}`} />
         </div>
@@ -149,55 +162,150 @@ export function Collection({ items }: { items: Specimen[] }) {
         ))}
       </ul>
 
-      {open !== null && (
+      {/* rendered at the top of the page so no section's layering can trap it beneath the butterfly */}
+      {open !== null &&
+        createPortal(
         <CaseStudy
-          item={items[open]}
-          src={srcs[open]?.full ?? null}
+          items={items}
+          srcs={srcs}
+          index={open}
+          onIndex={setOpen}
           origin={originRef.current}
           onClose={() => setOpen(null)}
-        />
-      )}
+        />,
+          document.body,
+        )}
     </div>
   );
 }
 
-function CaseStudy({
+/** A small living specimen at the edge of the case study: the next (or previous) project, peeking in. */
+function Peek({
   item,
-  src,
+  parts,
+  index,
+  side,
+  onGo,
+}: {
+  item: Specimen;
+  parts: SpecimenParts | null;
+  index: number;
+  side: "prev" | "next";
+  onGo: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const lastBeat = useRef(0);
+  // each wingbeat taps the water: minor, short ripples (throttled while it flutters on hover)
+  const beat = () => {
+    const now = performance.now();
+    const el = ref.current?.firstElementChild;
+    if (!el || now - lastBeat.current < 700) return;
+    lastBeat.current = now;
+    const r = el.getBoundingClientRect();
+    dropIntoWater({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: 5, s: 0.1 });
+  };
+  return (
+    <button
+      ref={ref}
+      type="button"
+      data-peek={side}
+      onClick={onGo}
+      aria-label={`${side === "next" ? "Next" : "Previous"} project: ${item.title}`}
+      className={`group fixed bottom-6 z-10 flex w-24 flex-col items-center gap-1.5 md:bottom-auto md:top-1/2 md:-translate-y-1/2 ${
+        side === "next" ? "right-4 md:right-8" : "left-4 md:left-8"
+      }`}
+    >
+      <span className="relative block aspect-square w-9 opacity-60 transition-opacity duration-500 group-hover:opacity-100 md:w-11">
+        {parts ? (
+          <LiveSpecimen parts={parts} alt="" index={index} onBeat={beat} />
+        ) : (
+          <span className="absolute inset-0 grid place-items-center text-neutral-300">{side === "next" ? "→" : "←"}</span>
+        )}
+      </span>
+      <span className="text-center text-[8px] uppercase leading-[1.6] tracking-[0.26em] text-neutral-300 transition-colors group-hover:text-neutral-800">
+        {side === "prev" && <span aria-hidden="true">← </span>}
+        {item.title}
+        {side === "next" && <span aria-hidden="true"> →</span>}
+      </span>
+    </button>
+  );
+}
+
+function CaseStudy({
+  items,
+  srcs,
+  index,
+  onIndex,
   origin,
   onClose,
 }: {
-  item: Specimen;
-  src: string | null;
+  items: Specimen[];
+  srcs: (SpecimenParts | null)[];
+  index: number;
+  onIndex: (i: number) => void;
   origin: HTMLElement | null;
   onClose: () => void;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const figRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
+  const moving = useRef(false);
+  const dirRef = useRef(0);
+  const first = useRef(true);
+  const n = items.length;
+  const item = items[index];
+  const src = srcs[index]?.full ?? null;
+  const prevI = (index - 1 + n) % n;
+  const nextI = (index + 1) % n;
+  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const close = () => {
     if (closing.current) return;
     closing.current = true;
     const sheet = sheetRef.current;
     if (!sheet) return onClose();
-    animate(sheet, { opacity: [1, 0], duration: 420, ease: "inQuad", onComplete: onClose });
+    animate([sheet, backdropRef.current].filter(Boolean) as HTMLElement[], { opacity: [1, 0], duration: 420, ease: "inQuad", onComplete: onClose });
   };
 
+  /** slide the current project out, then the next one in from the other side */
+  const go = (dir: 1 | -1) => {
+    if (moving.current || n < 2) return;
+    const parts = [figRef.current, bodyRef.current].filter(Boolean) as HTMLElement[];
+    dirRef.current = dir;
+    if (reduce || !parts.length) return onIndex((index + dir + n) % n);
+    moving.current = true;
+    animate(parts, {
+      x: [0, -dir * 70],
+      opacity: [1, 0],
+      duration: 280,
+      ease: "inQuad",
+      onComplete: () => onIndex((index + dir + n) % n),
+    });
+  };
+  const goRef = useRef(go);
+  goRef.current = go;
+
+  // open: lift the specimen off its pin and fly it here
   useEffect(() => {
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // lift the water between the backdrop (48) and the sheet (50)
+    document.documentElement.style.setProperty("--water-z", "49");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowRight") goRef.current(1);
+      if (e.key === "ArrowLeft") goRef.current(-1);
+    };
     window.addEventListener("keydown", onKey);
 
     const sheet = sheetRef.current;
     const fig = figRef.current;
     if (sheet && fig) {
       sheet.querySelector<HTMLElement>("[data-close]")?.focus();
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!reduce) {
-        animate(sheet, { opacity: [0, 1], duration: 360, ease: "outQuad" });
-        // lift the specimen off its pin: fly from its spot in the grid to here
+        animate([sheet, backdropRef.current].filter(Boolean) as HTMLElement[], { opacity: [0, 1], duration: 360, ease: "outQuad" });
         if (origin) {
           const a = origin.getBoundingClientRect();
           const b = fig.getBoundingClientRect();
@@ -217,37 +325,118 @@ function CaseStudy({
           delay: stagger(70, { start: 260 }),
           ease: "outExpo",
         });
+        animate(sheet.querySelectorAll("[data-peek]"), {
+          opacity: [0, 1],
+          y: [24, 0],
+          duration: 1200,
+          delay: stagger(120, { start: 700 }),
+          ease: "outExpo",
+        });
       }
     }
     return () => {
       document.documentElement.style.overflow = prev;
+      document.documentElement.style.removeProperty("--water-z");
       window.removeEventListener("keydown", onKey);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // switched project: slide the new one in from the side it came from
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    sheetRef.current?.scrollTo({ top: 0 });
+    const parts = [figRef.current, bodyRef.current].filter(Boolean) as HTMLElement[];
+    const dir = dirRef.current || 1;
+    if (reduce) {
+      moving.current = false;
+      return;
+    }
+    animate(parts, {
+      x: [dir * 70, 0],
+      opacity: [0, 1],
+      duration: 900,
+      ease: "outExpo",
+      onComplete: () => {
+        moving.current = false;
+      },
+    });
+    animate(sheetRef.current!.querySelectorAll("[data-c]"), {
+      opacity: [0, 1],
+      y: [12, 0],
+      duration: 900,
+      delay: stagger(45, { start: 80 }),
+      ease: "outExpo",
+    });
+    // the new neighbours rise into view, as if just arriving
+    animate(sheetRef.current!.querySelectorAll("[data-peek] > span:first-child"), {
+      opacity: [0, 1],
+      y: [16, 0],
+      duration: 900,
+      delay: stagger(90, { start: 200 }),
+      ease: "outExpo",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+
+  // swipe (touch, pen or a mouse drag) to move between projects
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("a, button")) return;
+    swipe.current = { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const s0 = swipe.current;
+    swipe.current = null;
+    if (!s0) return;
+    const dx = e.clientX - s0.x;
+    const dy = e.clientY - s0.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  };
+
   return (
+    <>
+    {/* white backdrop; the page's water layer is lifted just above it while this is open */}
+    <div ref={backdropRef} aria-hidden="true" className="fixed inset-0 z-[48] bg-white" />
     <div
       ref={sheetRef}
       role="dialog"
       aria-modal="true"
       aria-label={`${item.title} case study`}
-      className="fixed inset-0 z-50 overflow-y-auto bg-white"
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      className="fixed inset-0 z-50 touch-pan-y overflow-y-auto"
     >
-      <button
-        type="button"
-        data-close
-        onClick={close}
-        className="fixed right-6 top-6 z-10 text-[10px] uppercase tracking-[0.3em] text-neutral-500 transition-colors hover:text-neutral-900 md:right-10 md:top-10"
-      >
-        Close <span aria-hidden="true">✕</span>
-      </button>
+      <div className="fixed right-6 top-6 z-10 flex items-center gap-6 text-[10px] uppercase tracking-[0.3em] md:right-10 md:top-10">
+        <span className="tabular-nums text-neutral-400" aria-live="polite">
+          {String(index + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
+        </span>
+        <button
+          type="button"
+          data-close
+          onClick={close}
+          className="text-neutral-500 transition-colors hover:text-neutral-900"
+        >
+          Close <span aria-hidden="true">✕</span>
+        </button>
+      </div>
 
-      <div className="mx-auto grid min-h-full max-w-6xl items-center gap-12 px-6 py-24 md:grid-cols-[1.05fr_1fr] md:gap-20 md:px-12">
-        <div ref={figRef} className="relative mx-auto aspect-square w-full max-w-[520px]">
+      {n > 1 && (
+        <>
+          <Peek item={items[prevI]} parts={srcs[prevI]} index={prevI} side="prev" onGo={() => go(-1)} />
+          <Peek item={items[nextI]} parts={srcs[nextI]} index={nextI} side="next" onGo={() => go(1)} />
+        </>
+      )}
+
+      <div className="mx-auto grid min-h-full max-w-6xl items-center gap-12 px-6 pb-40 pt-24 md:grid-cols-[1.05fr_1fr] md:gap-20 md:px-36 md:py-24">
+        <div ref={figRef} className="relative mx-auto aspect-square w-full max-w-[480px]">
           {src && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+              key={src}
               src={src}
               alt={item.latin}
               className="absolute inset-0 h-full w-full select-none [filter:drop-shadow(0_30px_26px_rgba(40,28,18,0.18))]"
@@ -256,7 +445,7 @@ function CaseStudy({
           )}
         </div>
 
-        <div>
+        <div ref={bodyRef}>
           <p data-c className="text-[10px] uppercase tracking-[0.3em] text-neutral-400">
             {item.kind} <span className="mx-1.5">·</span> {item.year}
           </p>
@@ -270,10 +459,10 @@ function CaseStudy({
             {item.summary}
           </p>
           <ul className="mt-8 max-w-[52ch] space-y-3">
-            {item.notes.map((n) => (
-              <li key={n} data-c className="flex gap-4 text-[14px] leading-relaxed text-neutral-600">
+            {item.notes.map((note) => (
+              <li key={note} data-c className="flex gap-4 text-[14px] leading-relaxed text-neutral-600">
                 <span aria-hidden="true" className="mt-[0.7em] h-px w-4 shrink-0 bg-neutral-300" />
-                {n}
+                {note}
               </li>
             ))}
           </ul>
@@ -295,5 +484,6 @@ function CaseStudy({
         </div>
       </div>
     </div>
+    </>
   );
 }

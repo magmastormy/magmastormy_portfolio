@@ -325,6 +325,8 @@ export const making: Made[] = [
 export const contact = {
   heading: "Say hello.",
   note: "Projects, research, collaborations — or butterflies.",
+  /** Chinhoyi → Alberton → Wenzhou → Nanjing, great-circle: ≈ 13,074 km */
+  journey: "≈ 13,000 km flown so far · next stop?",
   email: "takustanleymagma@gmail.com",
   links: [
     { label: "GitHub", href: "https://github.com/magmastormy" },

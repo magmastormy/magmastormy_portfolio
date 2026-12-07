@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Butterfly } from "@/components/butterfly/Butterfly";
+import { Route } from "@/components/butterfly/Route";
+import { EasterEggs } from "@/components/EasterEggs";
 import { Ripples } from "@/components/water/Ripples";
 import "./globals.css";
 
@@ -34,6 +36,10 @@ export default function RootLayout({
         <Ripples />
         {/* lives in the layout so it stays on screen and flies between pages */}
         <Butterfly />
+        {/* the route it has flown, down the right margin */}
+        <Route />
+        {/* for the curious */}
+        <EasterEggs />
         {children}
       </body>
     </html>

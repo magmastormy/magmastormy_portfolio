@@ -36,6 +36,10 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
           >
             {contact.email}
           </a>
+          <p data-r data-pad className="mt-6 w-fit text-[10px] uppercase tracking-[0.28em] text-neutral-400">
+            {contact.journey}
+          </p>
+          <p data-hire-note aria-live="polite" className="mt-3 h-4 text-[10px] uppercase tracking-[0.28em] text-neutral-700 opacity-0" />
         </div>
 
         <div className="grid gap-10 sm:grid-cols-3">

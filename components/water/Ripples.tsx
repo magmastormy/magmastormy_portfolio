@@ -100,7 +100,8 @@ export function Ripples() {
       renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
       const canvas = renderer.domElement;
       // beneath all content (negative z paints just above the page background)
-      canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none";
+      // normally beneath everything; a case study can lift it above its own backdrop via --water-z
+      canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:var(--water-z,-1);pointer-events:none";
       canvas.setAttribute("aria-hidden", "true");
       document.body.appendChild(canvas);
 

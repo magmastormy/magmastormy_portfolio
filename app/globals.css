@@ -42,10 +42,33 @@ body {
   76% { transform: rotateY(-41deg); }
 }
 /* hover: it wakes and flutters */
-.group:hover .specimen-wing-l { animation: wing-flutter-l 0.3s ease-in-out infinite alternate; }
-.group:hover .specimen-wing-r { animation: wing-flutter-r 0.3s ease-in-out infinite alternate; }
+.group:hover .specimen-wing-l,
+.is-greeted .specimen-wing-l { animation: wing-flutter-l 0.3s ease-in-out infinite alternate; }
+.group:hover .specimen-wing-r,
+.is-greeted .specimen-wing-r { animation: wing-flutter-r 0.3s ease-in-out infinite alternate; }
 @keyframes wing-flutter-l { from { transform: rotateY(4deg); } to { transform: rotateY(62deg); } }
 @keyframes wing-flutter-r { from { transform: rotateY(-4deg); } to { transform: rotateY(-62deg); } }
+
+/* ---- the migration route ---- */
+.route-node {
+  fill: #fff;
+  stroke: rgb(23 23 23 / 0.25);
+  stroke-width: 1;
+  transition: fill 0.8s ease, stroke 0.8s ease;
+}
+.route-node.is-passed {
+  fill: rgb(23 23 23 / 0.7);
+  stroke: rgb(23 23 23 / 0.7);
+}
+.route-next {
+  fill: none;
+  stroke: rgb(23 23 23 / 0.35);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: breathe 3.6s ease-in-out infinite;
+}
 
 @keyframes breathe {
   0%, 100% { transform: scale(0.94); opacity: 0.35; }

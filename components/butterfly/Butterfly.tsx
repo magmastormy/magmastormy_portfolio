@@ -9,6 +9,7 @@ import { BODY_BOX, bodySVG, forewingSVG, hindwingSVG } from "./art";
 import { paint } from "./rasterize";
 import { WingBeat } from "./wingbeat";
 import { dropIntoWater } from "../water/Ripples";
+import { emitFlight, flight as perchState, placeFor } from "./flight";
 import type { ButterflyScene } from "./scene";
 
 type Pose = { x: number; y: number; s: number; r: number };
@@ -66,10 +67,30 @@ export function Butterfly() {
   const openRef = useRef(false);
   openRef.current = open;
   const closeTimer = useRef(0);
+  // easter egg: press and hold the butterfly and it follows your cursor for a while
+  const follow = useRef({ active: false, until: 0 });
+  const holdTimer = useRef(0);
+  const swallowClick = useRef(false);
   const show = useCallback(() => {
+    if (follow.current.active) return;
     window.clearTimeout(closeTimer.current);
     setOpen(true);
   }, []);
+  const startHold = useCallback(() => {
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = window.setTimeout(() => {
+      follow.current = { active: true, until: performance.now() + 15000 };
+      swallowClick.current = true;
+      setOpen(false);
+      // the next press anywhere lets it go home
+      const release = () => {
+        follow.current.active = false;
+        window.removeEventListener("pointerdown", release, true);
+      };
+      window.setTimeout(() => window.addEventListener("pointerdown", release, true), 0);
+    }, 650);
+  }, []);
+  const cancelHold = useCallback(() => window.clearTimeout(holdTimer.current), []);
   const hideSoon = useCallback(() => {
     window.clearTimeout(closeTimer.current);
     closeTimer.current = window.setTimeout(() => setOpen(false), 320);
@@ -164,6 +185,8 @@ export function Butterfly() {
       };
       window.addEventListener("resize", onResize);
       window.addEventListener("pointermove", onPointer, { passive: true });
+      // presses count too (a press-and-hold may come before any movement)
+      window.addEventListener("pointerdown", onPointer, { passive: true });
       document.addEventListener("pointerleave", onLeave);
 
       /* ---- the sections it perches beside ---- */
@@ -193,12 +216,31 @@ export function Butterfly() {
       // perch position follows its target on a soft spring, like a real landing
       const spring = { x: vw * 0.85, y: vh * 0.2, vx: 0, vy: 0, init: false };
       const startle = { until: 0, ox: 0, oy: 0 };
+      // errands it runs on its own while nobody needs it
+      const visit: { el: HTMLElement | null; greeted: boolean; until: number } = { el: null, greeted: false, until: 0 };
+      const endVisit = () => {
+        visit.el = null;
+      };
+      const restless = { until: 0, next: 0, ox: 0, oy: 0 };
+      let lastBusy = performance.now();
+      // arriving at a stop: the caption under it briefly names the place, then reads "Menu" again
+      let announced = "";
+      let caption = "Menu";
+      let pendingCaption: string | null = null;
+      let captionSwapAt = 0;
+      let captionBackAt = Infinity;
+      const setCaption = (text: string, now: number) => {
+        pendingCaption = text;
+        captionSwapAt = now;
+      };
+      let nextErrand = performance.now() + 9000;
       let last = performance.now();
       const t0 = last;
 
       /* ---- the page is water: wingbeats and landings drop into it ---- */
       const ripple = (cx: number, cy: number, r: number, strength: number) => {
-        if (!reduce) dropIntoWater({ x: cx, y: cy, r, s: strength });
+        // hidden behind an open case study, it keeps its ripples to itself
+        if (!reduce && !document.querySelector('[aria-modal="true"]')) dropIntoWater({ x: cx, y: cy, r, s: strength });
       };
       let prevVelSign = 0;
       let airborne = false;
@@ -241,7 +283,7 @@ export function Butterfly() {
         const dy = pointer.py - spring.y;
         const near = Math.hypot(dx, dy);
         // (only a quick flick does it, and never while its menu is open)
-        if (!reduce && !openRef.current && m > 0.6 && now > startle.until && near < span * 1.3 && pointer.speed > 1400) {
+        if (!reduce && !openRef.current && !follow.current.active && m > 0.6 && now > startle.until && near < span * 1.3 && pointer.speed > 1400) {
           const away = Math.atan2(-dy, -dx) + (Math.random() - 0.5) * 1.2;
           const dist = span * 1.4 + 60 + Math.random() * 120;
           startle.ox = Math.cos(away) * dist;
@@ -249,8 +291,71 @@ export function Butterfly() {
           startle.until = now + 1400 + Math.random() * 1000;
         }
         const startled = now < startle.until;
-        const tx = clamp(px + (startled ? startle.ox : 0), span * 0.6, vw - span * 0.6);
-        const ty = clamp(py + (startled ? startle.oy : 0), span * 0.6, vh - span * 0.6);
+
+        /* ---- errands: visiting a specimen, or restless at the last stop ---- */
+        const label = list[idx]?.dataset.label;
+        // anything the visitor does takes priority over an errand
+        // held and released: it follows the cursor (until a click, a while, or the cursor leaves)
+        const fol = follow.current;
+        if (fol.active && (now > fol.until || pointer.px < -1000)) fol.active = false;
+        const following = fol.active && m > 0.6;
+        const busy =
+          following ||
+          openRef.current || startled || near < span * 1.6 || scrolling > 0.05 || !!document.querySelector('[aria-modal="true"]');
+        if (busy) {
+          lastBusy = now;
+          if (visit.el) endVisit();
+        }
+        // visit a specimen in the collection; it flutters once in greeting
+        if (!visit.el && !reduce && m > 0.9 && st.land > 0.9 && now - lastBusy > 7000 && now > nextErrand && label !== "Contact") {
+          const nearby = Array.from(document.querySelectorAll<HTMLElement>("[data-specimen]")).filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.top > 90 && r.bottom < vh - 30;
+          });
+          if (nearby.length) {
+            visit.el = nearby[Math.floor(Math.random() * nearby.length)];
+            visit.greeted = false;
+            visit.until = now + 9000;
+          }
+          nextErrand = now + 12000 + Math.random() * 8000;
+        }
+        let visiting = false;
+        let vx = 0;
+        let vy = 0;
+        if (visit.el) {
+          const r = visit.el.getBoundingClientRect();
+          vx = r.left + r.width / 2;
+          vy = r.top + r.height * 0.08;
+          visiting = true;
+          if (!visit.greeted && Math.hypot(spring.x - vx, spring.y - vy) < 26) {
+            visit.greeted = true;
+            const el = visit.el;
+            el.classList.add("is-greeted");
+            window.setTimeout(() => el.classList.remove("is-greeted"), 1500);
+            visit.until = now + 1800;
+          }
+          if (now > visit.until || r.bottom < 0 || r.top > vh) endVisit();
+        }
+        // at the last stop it never quite settles: next stop?
+        if (!reduce && label === "Contact" && m > 0.9 && !busy && now > restless.until && now > restless.next) {
+          restless.ox = (Math.random() - 0.5) * span * 0.9;
+          restless.oy = -span * (0.35 + Math.random() * 0.45);
+          restless.until = now + 1300;
+          restless.next = now + 5500 + Math.random() * 4500;
+        }
+        const wandering = now < restless.until;
+
+        let gx = px + (startled ? startle.ox : wandering ? restless.ox : 0);
+        let gy = py + (startled ? startle.oy : wandering ? restless.oy : 0);
+        if (following) {
+          gx = pointer.px + span * 0.55;
+          gy = pointer.py - span * 0.45;
+        } else if (visiting && !startled) {
+          gx = vx;
+          gy = vy;
+        }
+        const tx = clamp(gx, span * 0.6, vw - span * 0.6);
+        const ty = clamp(gy, span * 0.6, vh - span * 0.6);
 
         if (!spring.init) {
           spring.x = tx;
@@ -269,8 +374,22 @@ export function Butterfly() {
         const greet = !reduce && m > 0.6 && !startled && near < span * 0.8 ? 1 : 0;
         hover += (greet - hover) * Math.min(1, dt * 6);
 
-        const want = Math.max(scrolling, flying, startled ? 0.8 : 0);
+        const want = Math.max(scrolling, flying, startled ? 0.8 : 0, visiting || wandering || following ? 0.6 : 0);
         activity += (want - activity) * Math.min(1, dt * (want > activity ? 6 : 1.6));
+        // settled at a new stop: name the place for a moment
+        const stopKey = `${window.location.pathname}:${idx}`;
+        if (m > 0.9 && st.land > 0.9 && activity < 0.15 && !visiting && stopKey !== announced) {
+          announced = stopKey;
+          const place = placeFor(idx, list.length);
+          if (place) {
+            setCaption(place, now);
+            captionBackAt = now + 3400;
+          }
+        }
+        if (now > captionBackAt) {
+          captionBackAt = Infinity;
+          setCaption("Menu", now);
+        }
         // touched down beside a section: ripple
         if (m > 0.6) {
           const speed = Math.hypot(spring.vx, spring.vy);
@@ -341,6 +460,9 @@ export function Butterfly() {
         const pitch = f * (6 + bob * 0.004) + calm * -pointer.y * 4;
 
         canvas.style.opacity = String(st.show);
+        perchState.x = x;
+        perchState.y = y;
+        perchState.perched = m;
         // every downstroke pushes air at the water below: a trail of rings while it flies
         // (perched, its slow open-and-close is gentler, so it needs a lower threshold)
         const th = f > 0.3 ? 40 : 12;
@@ -387,7 +509,22 @@ export function Butterfly() {
         ring.style.transform = `translate3d(${x - ringD / 2}px, ${y - ringD / 2}px, 0)`;
         ring.style.opacity = String(live ? (isOpen ? 0 : clamp(1 - activity * 1.5, 0, 1)) : 0);
         hint.style.transform = `translate3d(${x}px, ${y + ringD / 2 + 10}px, 0) translateX(-50%)`;
-        hint.style.opacity = String(live ? (isOpen ? 0 : 0.55 + hover * 0.45) * clamp(1 - activity * 1.5, 0, 1) : 0);
+        // caption cross-fade: dip out, swap the words, rise back in
+        let dip = clamp((now - captionSwapAt) / 260, 0, 1);
+        if (pendingCaption !== null) {
+          dip = 1 - dip;
+          if (now - captionSwapAt >= 260) {
+            caption = pendingCaption;
+            pendingCaption = null;
+            hint.textContent = caption;
+            captionSwapAt = now;
+            dip = 0;
+          }
+        }
+        const isPlace = caption !== "Menu";
+        hint.style.opacity = String(
+          live ? (isOpen ? 0 : isPlace ? 0.85 : 0.55 + hover * 0.45) * clamp(1 - activity * 1.5, 0, 1) * dip : 0,
+        );
 
         // the menu unfolds beside it, on whichever side has room, and never off-screen
         if (now > menuMeasureAt) {
@@ -401,6 +538,7 @@ export function Butterfly() {
           ? `translate3d(${x - span * 0.72}px, ${top}px, 0) translateX(-100%)`
           : `translate3d(${x + span * 0.72}px, ${top}px, 0)`;
         menu.dataset.side = leftSide ? "left" : "right";
+        emitFlight();
       };
 
       const reveal = () =>
@@ -443,6 +581,7 @@ export function Butterfly() {
       if (process.env.NODE_ENV !== "production") {
         // dev-only: jump the intro to a moment and settle (for inspecting stills)
         (window as unknown as { __butterfly?: unknown }).__butterfly = {
+          state: () => ({ follow: { ...follow.current }, pointer: { x: pointer.px, y: pointer.py } }),
           seek(ms: number) {
             flight?.pause().seek(ms);
             for (let i = 0; i < 120; i++) render(1 / 60);
@@ -453,6 +592,7 @@ export function Butterfly() {
       cleanup = () => {
         window.removeEventListener("resize", onResize);
         window.removeEventListener("pointermove", onPointer);
+        window.removeEventListener("pointerdown", onPointer);
         document.removeEventListener("pointerleave", onLeave);
         ticker.cancel();
         flight?.cancel();
@@ -487,7 +627,17 @@ export function Butterfly() {
         type="button"
         onPointerEnter={(e) => e.pointerType === "mouse" && show()}
         onPointerLeave={(e) => e.pointerType === "mouse" && hideSoon()}
-        onClick={() => (open ? setOpen(false) : show())}
+        onPointerDown={startHold}
+        onPointerUp={cancelHold}
+        onPointerCancel={cancelHold}
+        onClick={() => {
+          if (swallowClick.current) {
+            swallowClick.current = false;
+            return;
+          }
+          if (open) setOpen(false);
+          else show();
+        }}
         onFocus={show}
         className="pointer-events-auto absolute left-0 top-0 hidden cursor-pointer rounded-full focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-neutral-400"
         aria-label={open ? "Close menu" : "Open menu"}
