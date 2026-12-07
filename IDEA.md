@@ -1,0 +1,1 @@
+This is my portfolio website. Very creative, animated, minimalistic and beautiful. I love butterflies, simplicity, coding and the whole point, having that portfolio website that shows people im an arificial intelligence graduate, and a computer science undergraduate, i love nature and can draw, i take pics and make stuff.
