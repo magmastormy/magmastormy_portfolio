@@ -17,26 +17,29 @@ export default function Home() {
           >
             {site.name}
           </p>
-          <p
-            data-reveal
-            className="absolute bottom-6 left-6 text-[10px] uppercase tracking-[0.28em] text-neutral-600 opacity-0 md:bottom-10 md:left-10"
-          >
-            {site.tagline}
-          </p>
-          <div
-            data-reveal
-            className="absolute bottom-6 right-6 flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-neutral-500 opacity-0 md:bottom-10 md:right-10"
-          >
-            Scroll
-            <span className="relative block h-8 w-px overflow-hidden bg-neutral-200">
-              <span className="absolute inset-x-0 top-0 h-3 animate-[drip_2.2s_ease-in-out_infinite] bg-neutral-700" />
-            </span>
+          {/* one bottom row: the tagline wraps inside its own space, Scroll keeps its own */}
+          <div className="absolute inset-x-6 bottom-6 flex items-end justify-between gap-8 md:inset-x-10 md:bottom-10">
+            <p
+              data-reveal
+              className="max-w-[34ch] text-[10px] uppercase leading-[1.9] tracking-[0.28em] text-neutral-600 opacity-0 [text-shadow:0_0_10px_#fff,0_0_3px_#fff] md:max-w-none"
+            >
+              {site.tagline}
+            </p>
+            <div
+              data-reveal
+              className="flex shrink-0 items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-neutral-500 opacity-0"
+            >
+              Scroll
+              <span className="relative block h-8 w-px overflow-hidden bg-neutral-200">
+                <span className="absolute inset-x-0 top-0 h-3 animate-[drip_2.2s_ease-in-out_infinite] bg-neutral-700" />
+              </span>
+            </div>
           </div>
         </div>
       </section>
 
       {/* ----------------------------------------------------------- about */}
-      <section id="about" data-section data-label="About" className="py-32 md:py-48">
+      <section id="about" data-section data-label="About" className="pb-12 pt-24 md:pb-16 md:pt-32">
         <Reveal className={column}>
           <Perch />
           <Label n="01">About</Label>
@@ -72,7 +75,7 @@ export default function Home() {
       </section>
 
       {/* ------------------------------------------------------ collection */}
-      <section id="work" data-section data-label="Selected projects" className="py-24 md:py-40">
+      <section id="work" data-section data-label="Selected projects" className="py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
           <Label n="02">Selected projects</Label>
@@ -83,7 +86,7 @@ export default function Home() {
           <Link
             data-r
             href="/projects"
-            className="group mt-20 inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.28em] text-neutral-700 transition-colors hover:text-neutral-950"
+            className="group mt-16 inline-flex items-center gap-3 text-[11px] uppercase tracking-[0.28em] text-neutral-700 transition-colors hover:text-neutral-950"
           >
             See the full collection · {specimens.length} projects
             <span aria-hidden="true" className="transition-transform duration-500 group-hover:translate-x-1.5">
@@ -95,7 +98,7 @@ export default function Home() {
       </section>
 
       {/* ---------------------------------------------------------- making */}
-      <section id="making" data-section data-label="Drawn & made" className="relative z-10 py-24 md:py-40">
+      <section id="making" data-section data-label="Drawn & made" className="relative z-10 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
           <Label n="03">Drawn, photographed, made</Label>

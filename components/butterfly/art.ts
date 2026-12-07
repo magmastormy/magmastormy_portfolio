@@ -245,9 +245,9 @@ export function forewingSVG(pxW: number, pxH: number, seed = 11): string {
       [205, 623],
       [285, 625],
       [385, 622],
-      [470, 616],
-      [540, 608],
-      [590, 598],
+      [470, 619],
+      [540, 620],
+      [592, 612],
     ],
     14,
   );
@@ -460,10 +460,10 @@ export function hindwingSVG(pxW: number, pxH: number, seed = 29): string {
 
   const upper = catmull(
     [
-      [588, 642],
-      [546, 628],
-      [462, 620],
-      [362, 622],
+      [592, 604],
+      [546, 607],
+      [462, 612],
+      [362, 620],
       [272, 638],
       [204, 668],
       [158, 712],
@@ -497,8 +497,8 @@ export function hindwingSVG(pxW: number, pxH: number, seed = 29): string {
       [540, 952],
       [566, 852],
       [580, 762],
-      [588, 690],
-      [588, 642],
+      [590, 690],
+      [592, 604],
     ],
     14,
   );
@@ -646,47 +646,46 @@ export function bodySVG(pxW: number, pxH: number, seed = 47): string {
     stripes += `<path d="M556 ${y}Q600 ${y + 9} 644 ${y}L644 ${y + 19}Q600 ${y + 28} 556 ${y + 19}Z" fill="${c}"/>`;
   }
 
-  // fur on thorax / upper abdomen
-  let fur = "";
-  const furColors = ["#8a6a4a", "#c9a777", "#3a2a1e", "#b89a70", "#e2cfa8", "#5b4330"];
-  for (let i = 0; i < 1800; i++) {
-    const a = rand() * Math.PI * 2;
-    const rr = Math.sqrt(rand());
-    const onThorax = i < 1240;
-    const cx = 600;
-    const cy = onThorax ? 618 : 760;
-    const rx = onThorax ? 44 : 30;
-    const ry = onThorax ? 80 : 70;
-    const x = cx + Math.cos(a) * rx * rr;
-    const y = cy + Math.sin(a) * ry * rr;
-    const dir = Math.atan2(y - cy, (x - cx) * 1.6) + (rand() - 0.5) * 0.8;
-    const len = 4 + rand() * 7;
-    const c = furColors[Math.floor(rand() * furColors.length)];
-    fur += `<path d="M${r1(x)} ${r1(y)}q${r1(Math.cos(dir) * len * 0.5 + 1.5)} ${r1(Math.sin(dir) * len * 0.5)} ${r1(Math.cos(dir) * len)} ${r1(Math.sin(dir) * len)}" stroke="${c}" stroke-width="${r1(0.6 + rand() * 0.8)}" opacity="${(0.3 + rand() * 0.4).toFixed(2)}"/>`;
-  }
+  // thorax: broad at the shoulders (where the wings hinge), tapering to the waist
+  const thorax =
+    "M600 552C624 552 646 566 648 592C650 622 640 652 628 676C620 692 610 704 600 708C590 704 580 692 572 676C560 652 550 622 552 592C554 566 576 552 600 552Z";
+  const head = "M600 528C620 528 630 538 629 550C628 562 616 568 600 568C584 568 572 562 571 550C570 538 580 528 600 528Z";
 
-  // electric blue scale tufts (thorax + wing roots)
-  let blue = "";
-  const tufts: [number, number, number][] = [
-    [586, 570, 9],
-    [614, 570, 9],
-    [600, 556, 8],
-    [584, 640, 8],
-    [616, 640, 8],
-    [560, 608, 11],
-    [640, 608, 11],
-    [556, 656, 9],
-    [644, 656, 9],
-    [606, 546, 6],
-  ];
-  tufts.forEach(([x, y, r]) => {
-    for (let i = 0; i < 22; i++) {
-      const a = rand() * Math.PI * 2;
-      const rr = rand() * r;
-      const c = rand() < 0.5 ? "#1f8fe8" : rand() < 0.5 ? "#5cc0ff" : "#0d5fb8";
-      blue += `<circle cx="${r1(x + Math.cos(a) * rr)}" cy="${r1(y + Math.sin(a) * rr)}" r="${r1(0.9 + rand() * 1.8)}" fill="${c}"/>`;
+  // hair strands: they sweep backward (down the body) and lean outward toward the sides
+  const strands = (n: number, x0: number, x1: number, y0: number, y1: number, colors: string[], len: [number, number], op: [number, number], width: [number, number]) => {
+    let out = "";
+    for (let i = 0; i < n; i++) {
+      const x = x0 + rand() * (x1 - x0);
+      const y = y0 + rand() * (y1 - y0);
+      const lean = ((x - 600) / 48) * 0.9;
+      const dir = Math.PI / 2 - lean + (rand() - 0.5) * 0.5;
+      const l = len[0] + rand() * (len[1] - len[0]);
+      const ex = Math.cos(dir) * l;
+      const ey = Math.sin(dir) * l;
+      const c = colors[Math.floor(rand() * colors.length)];
+      out += `<path d="M${r1(x)} ${r1(y)}q${r1(ex * 0.5 + (rand() - 0.5) * 2)} ${r1(ey * 0.5)} ${r1(ex)} ${r1(ey)}" stroke="${c}" stroke-width="${r1(width[0] + rand() * (width[1] - width[0]))}" opacity="${(op[0] + rand() * (op[1] - op[0])).toFixed(2)}"/>`;
     }
-  });
+    return out;
+  };
+  const furColors = ["#8a6a4a", "#c9a777", "#3a2a1e", "#b89a70", "#e2cfa8", "#5b4330", "#a3825c"];
+  const fur = strands(1500, 550, 650, 548, 712, furColors, [6, 13], [0.3, 0.7], [0.45, 1]);
+  const collar = strands(260, 566, 634, 552, 576, ["#e6d4b0", "#cdb38a", "#f1e6cc"], [5, 9], [0.4, 0.8], [0.4, 0.9]);
+  const headFur = strands(380, 572, 628, 528, 570, ["#3a2a1e", "#2a1f18", "#5b4330", "#7a5c3f"], [3, 6], [0.4, 0.8], [0.4, 0.8]);
+  // iridescent blue hairs along the shoulders and wing roots (not blobs: fine, overlapping strands)
+  const blueColors = ["#1f8fe8", "#5cc0ff", "#0d5fb8", "#3aa6f0"];
+  const blue =
+    strands(150, 552, 572, 574, 662, blueColors, [4, 9], [0.45, 0.85], [0.4, 0.9]) +
+    strands(150, 628, 648, 574, 662, blueColors, [4, 9], [0.45, 0.85], [0.4, 0.9]) +
+    strands(70, 584, 616, 566, 600, blueColors, [3, 6], [0.3, 0.6], [0.35, 0.7]);
+
+  // compound eyes: fine facets under a soft, low sheen
+  let facets = "";
+  for (let gy = 526; gy < 560; gy += 2.6) {
+    for (let gx = 562; gx < 640; gx += 2.6) {
+      const ox = (Math.round((gy - 526) / 2.6) % 2) * 1.3;
+      facets += `<circle cx="${r1(gx + ox)}" cy="${r1(gy)}" r="0.75"/>`;
+    }
+  }
 
   const antenna = (sx: number, ex: number) => {
     const mx = (sx + ex) / 2 + (ex < 600 ? 10 : -10);
@@ -714,11 +713,19 @@ export function bodySVG(pxW: number, pxH: number, seed = 47): string {
     <stop offset="0.4" stop-color="#cfb184"/>
     <stop offset="1" stop-color="#b38f5c"/>
   </linearGradient>
-  <radialGradient id="eye" cx="0.35" cy="0.3" r="0.8">
-    <stop offset="0" stop-color="#8c8278"/>
-    <stop offset="0.25" stop-color="#3b322c"/>
-    <stop offset="1" stop-color="#14100e"/>
+  <radialGradient id="eye" cx="0.38" cy="0.32" r="0.85">
+    <stop offset="0" stop-color="#5a4f42"/>
+    <stop offset="0.45" stop-color="#2e261f"/>
+    <stop offset="1" stop-color="#120e0b"/>
   </radialGradient>
+  <radialGradient id="thoraxG" cx="596" cy="600" r="70" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#7d5f42"/>
+    <stop offset="0.6" stop-color="#55402d"/>
+    <stop offset="1" stop-color="#2e2017"/>
+  </radialGradient>
+  <clipPath id="th"><path d="${thorax}"/></clipPath>
+  <clipPath id="hd"><path d="${head}"/></clipPath>
+  <clipPath id="eyes"><ellipse cx="579" cy="544" rx="10.5" ry="12"/><ellipse cx="621" cy="544" rx="10.5" ry="12"/></clipPath>
 </defs>
 ${antenna(592, 528)}
 ${antenna(608, 672)}
@@ -728,16 +735,29 @@ ${antenna(608, 672)}
   <rect x="560" y="680" width="80" height="420" filter="url(#grainDark)" opacity="0.5"/>
   <rect x="560" y="680" width="80" height="420" fill="url(#cyl)"/>
 </g>
-<ellipse cx="600" cy="618" rx="42" ry="80" fill="#3d2b1f"/>
-<ellipse cx="600" cy="618" rx="40" ry="76" fill="#6b5038" filter="url(#soft)" opacity="0.8"/>
-<g fill="none" stroke-linecap="round" filter="url(#dotBlur)">${fur}</g>
-<g filter="url(#dotBlur)">${blue}</g>
-<ellipse cx="600" cy="618" rx="42" ry="80" fill="url(#cyl)" opacity="0.7"/>
-<ellipse cx="600" cy="542" rx="27" ry="21" fill="#2b2019"/>
-<ellipse cx="580" cy="538" rx="12" ry="14" fill="url(#eye)"/>
-<ellipse cx="620" cy="538" rx="12" ry="14" fill="url(#eye)"/>
-<ellipse cx="577" cy="533" rx="3" ry="3.6" fill="#fff" opacity="0.55"/>
-<ellipse cx="617" cy="533" rx="3" ry="3.6" fill="#fff" opacity="0.55"/>
-<path d="M594 524Q600 516 606 524" stroke="#5cc0ff" stroke-width="3" fill="none" opacity="0.8"/>
+<!-- soft halo of fur just beyond the outline (no spikes) -->
+<path d="${thorax}" fill="none" stroke="#8a6a4a" stroke-width="7" opacity="0.45" filter="url(#soft)"/>
+<path d="${thorax}" fill="url(#thoraxG)"/>
+<g clip-path="url(#th)">
+  <g fill="none" stroke-linecap="round" filter="url(#dotBlur)">${fur}</g>
+  <g fill="none" stroke-linecap="round" filter="url(#dotBlur)">${blue}</g>
+  <rect x="540" y="540" width="120" height="180" fill="url(#cyl)" opacity="0.55"/>
+</g>
+<g clip-path="url(#th)" fill="none" stroke-linecap="round" filter="url(#dotBlur)">${collar}</g>
+<!-- head -->
+<path d="${head}" fill="none" stroke="#3a2a1e" stroke-width="5" opacity="0.5" filter="url(#soft)"/>
+<path d="${head}" fill="#2a1f18"/>
+<g clip-path="url(#hd)" fill="none" stroke-linecap="round" filter="url(#dotBlur)">${headFur}</g>
+<!-- palps -->
+<path d="M594 530C592 522 594 516 597 513" stroke="#3a2a1e" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.85"/>
+<path d="M606 530C608 522 606 516 603 513" stroke="#3a2a1e" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.85"/>
+<!-- eyes -->
+<g>
+  <ellipse cx="579" cy="544" rx="10.5" ry="12" fill="url(#eye)"/>
+  <ellipse cx="621" cy="544" rx="10.5" ry="12" fill="url(#eye)"/>
+  <g clip-path="url(#eyes)" fill="#c8b9a2" opacity="0.22">${facets}</g>
+  <ellipse cx="576" cy="539" rx="4" ry="3" fill="#fff" opacity="0.18" filter="url(#dotBlur)"/>
+  <ellipse cx="618" cy="539" rx="4" ry="3" fill="#fff" opacity="0.18" filter="url(#dotBlur)"/>
+</g>
 </svg>`;
 }

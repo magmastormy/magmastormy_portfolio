@@ -202,7 +202,9 @@ export function Butterfly() {
       };
       let prevVelSign = 0;
       let airborne = false;
-      let idle = false; // nothing much moving: draw at half rate
+      let idle = false;
+      let menuH = 0; // measured occasionally (reading layout every frame would be costly)
+      let menuMeasureAt = 0; // nothing much moving: draw at half rate
 
       const render = (fixedDt?: number) => {
         const now = performance.now();
@@ -224,12 +226,14 @@ export function Butterfly() {
         const list = sections();
         const idx = Math.max(0, activeIndex(list));
         let px = vw - pad - span * 0.5;
-        let py = pad + span * 0.5;
+        // keep it clear of the top edge so its menu has room above and below
+        const minY = Math.max(pad, vw < 768 ? 24 : 72) + span * 0.5;
+        let py = minY;
         const anchor = list[idx]?.querySelector<HTMLElement>("[data-perch]");
         const ar = anchor?.getBoundingClientRect();
         if (ar && ar.width > 0) {
           px = ar.left + ar.width / 2;
-          py = clamp(ar.top + ar.height / 2, pad + span * 0.5, vh * 0.42);
+          py = clamp(ar.top + ar.height / 2, minY, vh * 0.42);
         }
 
         // startled by a quick cursor nearby: dart away, then come back
@@ -338,11 +342,18 @@ export function Butterfly() {
 
         canvas.style.opacity = String(st.show);
         // every downstroke pushes air at the water below: a trail of rings while it flies
-        const sign = velF < -40 ? -1 : velF > 40 ? 1 : 0;
-        if (f > 0.3 && sign === -1 && prevVelSign !== -1) {
-          // full trail on the splash; once it is the menu, only faint little taps
-          const small = 1 - 0.85 * m;
-          ripple(x, y, clamp(size * 0.12 * (1 - 0.6 * m), 4, 40), (0.1 + 0.28 * f) * small);
+        // (perched, its slow open-and-close is gentler, so it needs a lower threshold)
+        const th = f > 0.3 ? 40 : 12;
+        const sign = velF < -th ? -1 : velF > th ? 1 : 0;
+        if (sign === -1 && prevVelSign !== -1) {
+          if (f > 0.3) {
+            // full trail on the splash; once it is the menu, only faint little taps
+            const small = 1 - 0.85 * m;
+            ripple(x, y, clamp(size * 0.12 * (1 - 0.6 * m), 4, 40), (0.1 + 0.28 * f) * small);
+          } else if (m > 0.6 && st.land > 0.9) {
+            // perched as the menu, closing its wings on its own: one tiny, short ring
+            ripple(x, y, span * 0.08, 0.12);
+          }
         }
         if (sign) prevVelSign = sign;
 
@@ -378,11 +389,17 @@ export function Butterfly() {
         hint.style.transform = `translate3d(${x}px, ${y + ringD / 2 + 10}px, 0) translateX(-50%)`;
         hint.style.opacity = String(live ? (isOpen ? 0 : 0.55 + hover * 0.45) * clamp(1 - activity * 1.5, 0, 1) : 0);
 
-        // the menu unfolds beside it, on whichever side has room
+        // the menu unfolds beside it, on whichever side has room, and never off-screen
+        if (now > menuMeasureAt) {
+          menuH = menu.offsetHeight || menuH;
+          menuMeasureAt = now + 500;
+        }
         const leftSide = x > vw * 0.5;
+        const edge = 40;
+        const top = clamp(y - menuH / 2, edge, Math.max(edge, vh - menuH - edge));
         menu.style.transform = leftSide
-          ? `translate3d(${x - span * 0.72}px, ${y}px, 0) translate(-100%, -50%)`
-          : `translate3d(${x + span * 0.72}px, ${y}px, 0) translate(0, -50%)`;
+          ? `translate3d(${x - span * 0.72}px, ${top}px, 0) translateX(-100%)`
+          : `translate3d(${x + span * 0.72}px, ${top}px, 0)`;
         menu.dataset.side = leftSide ? "left" : "right";
       };
 
@@ -498,7 +515,7 @@ export function Butterfly() {
                   onBlur={hideSoon}
                   onFocus={show}
                   aria-current={active ? "page" : undefined}
-                  className="group/link flex items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-500 transition-colors hover:text-neutral-950 aria-[current=page]:text-neutral-950"
+                  className="group/link flex items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-500 [text-shadow:0_0_12px_#fff,0_0_6px_#fff,0_0_2px_#fff] transition-colors hover:text-neutral-950 aria-[current=page]:text-neutral-950"
                 >
                   <span
                     aria-hidden="true"

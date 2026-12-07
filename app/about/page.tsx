@@ -37,7 +37,7 @@ export default function About() {
   return (
     <main className="relative text-neutral-900">
       {/* ------------------------------------------------------------ intro */}
-      <section data-section data-label="About" className="pb-24 pt-28 md:pb-36 md:pt-40">
+      <section data-section data-label="About" className="pb-12 pt-10 md:pb-16 md:pt-10">
         <Reveal className={column}>
           <Perch />
           <Link
@@ -47,7 +47,7 @@ export default function About() {
           >
             {site.name}
           </Link>
-          <div className="mt-20">
+          <div className="mt-14 md:mt-16">
             <Label n="01">About</Label>
           </div>
           <h1 data-r className="font-display mt-10 max-w-[22ch] text-4xl leading-[1.08] tracking-[-0.02em] md:text-6xl">
@@ -64,7 +64,7 @@ export default function About() {
       </section>
 
       {/* -------------------------------------------------------- education */}
-      <section id="education" data-section data-label="Education" className="scroll-mt-16 py-20 md:py-28">
+      <section id="education" data-section data-label="Education" className="scroll-mt-16 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
           <Label n="02">Education</Label>
@@ -73,7 +73,7 @@ export default function About() {
       </section>
 
       {/* ------------------------------------------------------- experience */}
-      <section id="experience" data-section data-label="Experience" className="scroll-mt-16 py-20 md:py-28">
+      <section id="experience" data-section data-label="Experience" className="scroll-mt-16 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
           <Label n="03">Experience</Label>
@@ -82,7 +82,7 @@ export default function About() {
       </section>
 
       {/* ------------------------------------------------------------ stack */}
-      <section id="stack" data-section data-label="Tool stack" className="scroll-mt-16 py-20 md:py-28">
+      <section id="stack" data-section data-label="Tool stack" className="scroll-mt-16 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
           <Label n="04">Tool stack</Label>
@@ -100,7 +100,7 @@ export default function About() {
       </section>
 
       {/* ----------------------------------------------------------- beyond */}
-      <section id="beyond" data-section data-label="Beyond code" className="relative z-10 py-20 md:py-28">
+      <section id="beyond" data-section data-label="Beyond code" className="relative z-10 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
           <Label n="05">Beyond code</Label>

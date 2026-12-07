@@ -11,7 +11,7 @@ import { Label, Perch } from "@/components/ui";
  */
 export function ContactFooter({ n = "04" }: { n?: string }) {
   return (
-    <section id="contact" data-section data-label="Contact" className="relative mt-16 min-h-[100svh] md:mt-24">
+    <section id="contact" data-section data-label="Contact" className="relative mt-4 min-h-[100svh] md:mt-8">
       {/* the water reaches up behind the previous section so ripples fade out softly */}
       <Pond className="pointer-events-none absolute inset-x-0 bottom-0 top-[-45svh] z-0" />
 

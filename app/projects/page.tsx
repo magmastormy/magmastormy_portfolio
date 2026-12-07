@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function Projects() {
   return (
     <main className="relative text-neutral-900">
-      <section data-section data-label="Projects" className="relative z-10 pb-24 pt-28 md:pb-36 md:pt-40">
+      <section data-section data-label="Projects" className="relative z-10 pb-12 pt-10 md:pb-16 md:pt-10">
         <Reveal className={column}>
           <Perch />
           <Link
@@ -28,7 +28,7 @@ export default function Projects() {
           >
             {site.name}
           </Link>
-          <div className="mt-20">
+          <div className="mt-14 md:mt-16">
             <Label n="01">Projects</Label>
           </div>
           <h1 data-r className="font-display mt-10 max-w-[20ch] text-4xl leading-[1.08] tracking-[-0.02em] md:text-6xl">
