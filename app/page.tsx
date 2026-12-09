@@ -3,37 +3,68 @@ import { ContactFooter } from "@/components/ContactFooter";
 import { Reveal } from "@/components/Reveal";
 import { Collection } from "@/components/specimens/Collection";
 import { Label, Perch, column } from "@/components/ui";
-import { about, featured, making, site, specimens } from "./content";
+import { about, featured, site, specimens } from "./content";
 
 export default function Home() {
   return (
     <main className="relative text-neutral-900">
-      {/* ---------------------------------------------------------- splash */}
+      {/* --------------------------------------------- splash → title card */}
       <section className="relative h-svh">
         <div className="pointer-events-none absolute inset-0 z-30">
+          {/* while the butterfly loads: a quiet wordmark, so the page is never blank */}
           <p
-            data-reveal
-            className="absolute left-6 top-6 text-[11px] font-medium uppercase tracking-[0.34em] opacity-0 md:left-10 md:top-10"
+            data-loader
+            aria-hidden="true"
+            className="absolute inset-0 grid animate-[loader-in_1.2s_ease_0.25s_both] place-items-center text-[10px] uppercase tracking-[0.5em] text-neutral-400"
           >
-            {site.name}
+            magmastormy
           </p>
-          {/* one bottom row: the tagline wraps inside its own space, Scroll keeps its own */}
-          <div className="absolute inset-x-6 bottom-6 flex items-end justify-between gap-8 md:inset-x-10 md:bottom-10">
-            <p
-              data-reveal
-              className="max-w-[34ch] text-[10px] uppercase leading-[1.9] tracking-[0.28em] text-neutral-600 opacity-0 [text-shadow:0_0_10px_#fff,0_0_3px_#fff] md:max-w-none"
-            >
-              {site.tagline}
+
+          {/* still water: the horizon the butterfly settles above */}
+          <span
+            data-horizon
+            aria-hidden="true"
+            className="absolute inset-x-[6%] top-[45%] h-px origin-left bg-neutral-300 opacity-0 md:top-[74%]"
+          />
+
+          <div className="absolute inset-x-6 top-[52%] md:inset-x-auto md:left-[52%] md:right-12 md:top-1/2 md:-translate-y-[62%]">
+            <p data-welcome data-reveal className="mb-5 hidden text-[10px] uppercase tracking-[0.34em] text-neutral-400 opacity-0">
+              Welcome back.
             </p>
-            <div
-              data-reveal
-              className="flex shrink-0 items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-neutral-500 opacity-0"
+            {/* placeholder for the magmastormy wordmark (it writes itself in) */}
+            <p
+              data-write
+              className="font-display text-5xl italic leading-none tracking-[-0.02em] text-neutral-900 [clip-path:inset(0_100%_0_0)] md:text-7xl"
             >
-              Scroll
-              <span className="relative block h-8 w-px overflow-hidden bg-neutral-200">
-                <span className="absolute inset-x-0 top-0 h-3 animate-[drip_2.2s_ease-in-out_infinite] bg-neutral-700" />
-              </span>
-            </div>
+              {site.name}
+            </p>
+            <h1 data-reveal className="mt-7 text-[12px] font-medium uppercase tracking-[0.34em] text-neutral-900 opacity-0">
+              {site.person}
+            </h1>
+            <p data-reveal className="mt-5 max-w-[42ch] text-[15px] leading-[1.75] text-neutral-600 opacity-0">
+              {site.bio}
+            </p>
+            <p data-reveal className="mt-4 max-w-[46ch] text-[13px] leading-[1.7] text-neutral-500 opacity-0">
+              {site.lookingFor}
+            </p>
+            <a
+              data-reveal
+              href={site.cv}
+              download
+              className="pointer-events-auto mt-6 inline-flex items-center gap-2 border-b border-neutral-900 pb-1 text-[11px] font-medium uppercase tracking-[0.26em] text-neutral-900 opacity-0 transition-opacity hover:opacity-60"
+            >
+              Download CV <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          <div
+            data-reveal
+            className="absolute bottom-6 right-6 flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-neutral-500 opacity-0 md:bottom-10 md:right-10"
+          >
+            Scroll
+            <span className="relative block h-8 w-px overflow-hidden bg-neutral-200">
+              <span className="absolute inset-x-0 top-0 h-3 animate-[drip_2.2s_ease-in-out_infinite] bg-neutral-700" />
+            </span>
           </div>
         </div>
       </section>
@@ -43,9 +74,9 @@ export default function Home() {
         <Reveal className={column}>
           <Perch />
           <Label n="01">About</Label>
-          <h1 data-r className="font-display mt-10 max-w-[20ch] text-4xl leading-[1.08] tracking-[-0.02em] md:text-6xl">
+          <h2 data-r className="font-display mt-10 max-w-[20ch] text-4xl leading-[1.08] tracking-[-0.02em] md:text-6xl">
             {about.heading}
-          </h1>
+          </h2>
           <div className="mt-12 grid gap-6 md:grid-cols-2 md:gap-12">
             {about.body.map((p) => (
               <p key={p} data-r className="max-w-[46ch] text-[15px] leading-[1.75] text-neutral-600">
@@ -75,12 +106,12 @@ export default function Home() {
       </section>
 
       {/* ------------------------------------------------------ collection */}
-      <section id="work" data-section data-label="Selected projects" className="py-12 md:py-16">
+      <section id="work" data-section data-label="Selected projects" className="relative z-10 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
           <Label n="02">Selected projects</Label>
           <p data-r className="mt-8 max-w-[52ch] text-[15px] leading-[1.75] text-neutral-600">
-            A few from the collection, each pinned as its own species. Open one to read its notes.
+            A few of my projects, each pinned as its own butterfly species. Open one to see the details.
           </p>
           <Collection items={featured} />
           <Link
@@ -97,36 +128,11 @@ export default function Home() {
         </Reveal>
       </section>
 
-      {/* ---------------------------------------------------------- making */}
-      <section id="making" data-section data-label="Drawn & made" className="relative z-10 py-12 md:py-16">
-        <Reveal className={column}>
-          <Perch />
-          <Label n="03">Drawn, photographed, made</Label>
-          <div className="mt-12 grid gap-8 sm:grid-cols-3">
-            {making.map((m) => (
-              <figure key={m.kind} data-r>
-                <div className="relative aspect-[4/5] overflow-hidden border border-neutral-200">
-                  {m.src ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.src} alt={m.caption} className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="absolute inset-0 grid place-items-center text-[10px] uppercase tracking-[0.28em] text-neutral-300">
-                      {m.kind}
-                    </span>
-                  )}
-                </div>
-                <figcaption className="mt-4 flex items-baseline justify-between gap-4">
-                  <span className="text-[10px] uppercase tracking-[0.24em] text-neutral-400">{m.kind}</span>
-                  <span className="text-[13px] text-neutral-600">{m.caption}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </Reveal>
-      </section>
+      {/* "Drawn, photographed, made" is hidden until there are real images to show.
+          The data lives in content.ts (making); restore the section from git history. */}
 
       {/* ------------------------------------------- contact + footer, as one */}
-      <ContactFooter />
+      <ContactFooter n="03" />
     </main>
   );
 }

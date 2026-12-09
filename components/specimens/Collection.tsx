@@ -472,14 +472,29 @@ function CaseStudy({
             <dt className="text-[10px] uppercase tracking-[0.26em] text-neutral-400">Built with</dt>
             <dd className="text-neutral-700">{item.stack.join(" · ")}</dd>
           </dl>
-          {item.href && (
-            <a
-              data-c
-              href={item.href}
-              className="mt-10 inline-block border-b border-neutral-900 pb-1 text-sm transition-opacity hover:opacity-60"
-            >
-              Visit project
-            </a>
+          {(item.href || item.repo) && (
+            <div data-c className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
+              {item.href && (
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 border-b border-neutral-900 pb-1 text-sm transition-opacity hover:opacity-60"
+                >
+                  See it live <span aria-hidden="true">↗</span>
+                </a>
+              )}
+              {item.repo && (
+                <a
+                  href={item.repo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 border-b border-neutral-900 pb-1 text-sm transition-opacity hover:opacity-60"
+                >
+                  Code on GitHub <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
           )}
         </div>
       </div>

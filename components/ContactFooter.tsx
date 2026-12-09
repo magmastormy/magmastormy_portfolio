@@ -25,17 +25,26 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
           <h2 data-r data-pad className="font-display w-fit text-6xl leading-none tracking-[-0.03em] md:text-8xl">
             {contact.heading}
           </h2>
-          <p data-r data-pad className="mt-6 w-fit text-[15px] text-neutral-500">
-            {contact.note}
+          <p data-r data-pad className="mt-6 max-w-[52ch] text-[15px] leading-[1.7] text-neutral-500">
+            {site.lookingFor}
           </p>
-          <a
-            data-r
-            data-pad
-            href={`mailto:${contact.email}`}
-            className="mt-8 inline-block border-b border-neutral-900 pb-1 text-xl transition-opacity hover:opacity-60 md:text-2xl"
-          >
-            {contact.email}
-          </a>
+          <div data-r className="mt-8 flex flex-wrap items-end gap-x-8 gap-y-4">
+            <a
+              data-pad
+              href={`mailto:${contact.email}`}
+              className="inline-block border-b border-neutral-900 pb-1 text-xl transition-opacity hover:opacity-60 md:text-2xl"
+            >
+              {contact.email}
+            </a>
+            <a
+              data-pad
+              href={site.cv}
+              download
+              className="inline-flex items-center gap-2 pb-1.5 text-[11px] font-medium uppercase tracking-[0.26em] text-neutral-700 transition-colors hover:text-neutral-950"
+            >
+              Download CV <span aria-hidden="true">↓</span>
+            </a>
+          </div>
           <p data-r data-pad className="mt-6 w-fit text-[10px] uppercase tracking-[0.28em] text-neutral-400">
             {contact.journey}
           </p>

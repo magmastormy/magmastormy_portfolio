@@ -102,6 +102,8 @@ export class ButterflyScene {
   private vw = 1;
   private vh = 1;
   private dist = 1;
+  private maxDpr = 1.5;
+  lowPower = false;
 
   constructor(textures: { fore: HTMLCanvasElement; hind: HTMLCanvasElement; body: HTMLCanvasElement }) {
     const renderer = new THREE.WebGLRenderer({
@@ -226,7 +228,7 @@ export class ButterflyScene {
   resize(vw: number, vh: number, dpr: number) {
     this.vw = vw;
     this.vh = vh;
-    this.renderer.setPixelRatio(Math.min(dpr, 1.5));
+    this.renderer.setPixelRatio(Math.min(dpr, this.maxDpr));
     this.renderer.setSize(vw, vh, false);
     this.dist = vh / 2 / Math.tan(((FOV / 2) * Math.PI) / 180);
     this.camera.aspect = vw / vh;
@@ -281,6 +283,29 @@ export class ButterflyScene {
     cam.updateProjectionMatrix();
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Compile the shaders before the first frame, in the background where the
+   * driver allows it, so the page never freezes when the butterfly appears.
+   */
+  async warm() {
+    try {
+      await this.renderer.compileAsync(this.scene, this.camera);
+    } catch {
+      // older drivers: the first frame compiles instead
+    }
+  }
+
+  /** Lighter rendering for weaker devices: 1x pixels and no cast shadow. */
+  setLowPower() {
+    if (this.lowPower) return;
+    this.lowPower = true;
+    this.maxDpr = 1;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(this.vw, this.vh, false);
+    this.key.castShadow = false; // skips the shadow pass entirely
+    this.paper.visible = false;
   }
 
   dispose() {

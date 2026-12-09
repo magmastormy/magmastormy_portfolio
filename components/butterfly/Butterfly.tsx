@@ -10,6 +10,7 @@ import { paint } from "./rasterize";
 import { WingBeat } from "./wingbeat";
 import { dropIntoWater } from "../water/Ripples";
 import { emitFlight, flight as perchState, placeFor } from "./flight";
+import { introSeen, markIntroSeen, visits } from "@/lib/visits";
 import type { ButterflyScene } from "./scene";
 
 type Pose = { x: number; y: number; s: number; r: number };
@@ -44,6 +45,23 @@ function heroPose(vw: number, vh: number): Pose {
   };
 }
 
+/**
+ * Title card: after filling the screen it glides into the left half and
+ * settles above a still-water horizon, making room for the name on the right
+ * (on phones: top centre, with the text below).
+ */
+function cardPose(vw: number, vh: number): Pose {
+  const portrait = vh > vw || vw < 768;
+  if (portrait) {
+    const span = Math.min(vw * 0.62, vh * 0.32);
+    return { x: vw * 0.5, y: vh * 0.25, s: span / SPAN, r: -4 };
+  }
+  const span = Math.min(vw * 0.36, vh * 0.62);
+  return { x: vw * 0.27, y: vh * 0.45, s: span / SPAN, r: -7 };
+}
+/** Where the title card's horizon line sits (fraction of the viewport height). */
+export const horizonY = (vw: number, vh: number) => (vh > vw || vw < 768 ? 0.45 : 0.74);
+
 /** Wingspan (px) while it perches beside the text. */
 const perchSpan = (vw: number, vh: number) =>
   vw < 768 ? clamp(vw * 0.17, 64, 96) : clamp(Math.min(vw, vh) * 0.17, 92, 168);
@@ -64,6 +82,20 @@ export function Butterfly() {
 
   /* ---- the menu the butterfly carries ---- */
   const [open, setOpen] = useState(false);
+  // the current page's sections, for the menu's "you are here"
+  const [secs, setSecs] = useState<string[]>([]);
+  const [activeSec, setActiveSec] = useState(-1);
+  const readSections = useCallback(
+    () => setSecs(Array.from(document.querySelectorAll<HTMLElement>("[data-section]")).map((el) => el.dataset.label ?? "")),
+    [],
+  );
+  const goToSection = useCallback((i: number) => {
+    const el = document.querySelectorAll<HTMLElement>("[data-section]")[i];
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior: reduce ? "auto" : "smooth" });
+    setOpen(false);
+  }, []);
   const openRef = useRef(false);
   openRef.current = open;
   const closeTimer = useRef(0);
@@ -111,6 +143,14 @@ export function Butterfly() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  useEffect(() => {
+    if (open) readSections();
+  }, [open, readSections]);
+  useEffect(() => {
+    const id = window.setTimeout(readSections, 300);
+    return () => window.clearTimeout(id);
+  }, [pathname, readSections]);
+
   // close on navigation; when arriving home after the intro, show the splash text
   useEffect(() => {
     setOpen(false);
@@ -131,11 +171,18 @@ export function Butterfly() {
     (async () => {
       /* 1 — paint the specimen once, at the resolution it will be seen at */
       const dpr = window.devicePixelRatio || 1;
-      const k = clamp(heroPose(window.innerWidth, window.innerHeight).s * Math.min(dpr, 1.5), 1, 2.4);
+      // phones and modest machines get smaller textures and lighter rendering from the start
+      const navInfo = navigator as Navigator & { deviceMemory?: number };
+      const weak =
+        (navInfo.hardwareConcurrency ?? 8) <= 4 ||
+        (navInfo.deviceMemory ?? 8) <= 4 ||
+        window.matchMedia("(pointer: coarse)").matches;
+      const k = clamp(heroPose(window.innerWidth, window.innerHeight).s * Math.min(dpr, 1.5), 1, weak ? 1.6 : 2.4);
       const W = Math.round(600 * k);
       const H = Math.round(1200 * k);
       const BW = Math.round(BODY_BOX.w * k);
       const BH = Math.round(BODY_BOX.h * k);
+      performance.mark("butterfly:start");
       const [{ ButterflyScene }, fore, hind, body] = await Promise.all([
         import("./scene"),
         paint(forewingSVG(W, H), W, H),
@@ -143,15 +190,37 @@ export function Butterfly() {
         paint(bodySVG(BW, BH), BW, BH),
       ]);
       if (disposed) return;
+      performance.mark("butterfly:painted");
 
       let scene: ButterflyScene;
       try {
         scene = new ButterflyScene({ fore, hind, body });
       } catch (err) {
         console.error("[butterfly] WebGL unavailable", err);
+        // no butterfly on this device: show the title card text straight away
+        document.querySelectorAll<HTMLElement>("[data-loader]").forEach((el) => (el.style.opacity = "0"));
+        document.querySelectorAll<HTMLElement>("[data-reveal], [data-write], [data-horizon]").forEach((el) => {
+          el.style.opacity = "1";
+          el.style.clipPath = "none";
+          el.style.transform = "none";
+        });
         return;
       }
+      if (weak) scene.setLowPower();
       const canvas = scene.renderer.domElement;
+      // compile the shaders off the critical path, so the first frame doesn't stall
+      scene.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+      await scene.warm();
+      performance.mark("butterfly:ready"); // timings are visible in DevTools → Performance
+      if (disposed) {
+        scene.dispose();
+        return;
+      }
+      // the butterfly is ready: the little loading wordmark gives way
+      document.querySelectorAll<HTMLElement>("[data-loader]").forEach((el) => {
+        el.style.transition = "opacity .5s ease";
+        el.style.opacity = "0";
+      });
       canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0";
       host.prepend(canvas);
 
@@ -200,8 +269,18 @@ export function Butterfly() {
       };
       // animated scalars, driven by anime.js. The intro only plays when the site
       // is entered on the home page; anywhere else it is already perched.
+      // the full intro plays once per browser; after that (or off the home page) it
+      // starts at the title card with only a short settle
       const skipIntro = reduce || !homeRef.current;
-      const st = { p: skipIntro ? 1 : 0, land: skipIntro ? 1 : 0, show: skipIntro ? 1 : 0 };
+      // short version: returning visitors, people arriving on a personal (?ref=) link,
+      // and weaker devices go straight to the title card
+      const shortIntro = !skipIntro && (introSeen() || !!visits().ref || weak);
+      const st = {
+        p: skipIntro || shortIntro ? 1 : 0,
+        land: skipIntro || shortIntro ? 1 : 0,
+        show: skipIntro ? 1 : 0,
+        card: skipIntro ? 1 : shortIntro ? 0.82 : 0,
+      };
 
       const wings = new WingBeat();
       let heading: number | null = null;
@@ -245,6 +324,10 @@ export function Butterfly() {
       let prevVelSign = 0;
       let airborne = false;
       let idle = false;
+      let lastSec = -2;
+      // frame-time probe for the first seconds (to catch slow machines the heuristics missed)
+      let probeSum = 0;
+      let probeN = 0;
       let menuH = 0; // measured occasionally (reading layout every frame would be costly)
       let menuMeasureAt = 0; // nothing much moving: draw at half rate
 
@@ -253,6 +336,13 @@ export function Butterfly() {
         const dt = fixedDt ?? Math.min(0.05, (now - last) / 1000);
         last = now;
         const t = (now - t0) / 1000;
+        if (!scene.lowPower && !fixedDt && t > 1 && t < 4) {
+          probeSum += dt;
+          probeN++;
+        } else if (!scene.lowPower && probeN > 20 && t >= 4) {
+          if (probeSum / probeN > 0.03) scene.setLowPower(); // slower than ~33 fps
+          probeN = 0;
+        }
 
         /* ---- scroll: splash (0) <-> reading (1) ---- */
         // only the home page has a splash; every other page is read from the start
@@ -267,6 +357,11 @@ export function Butterfly() {
         const pad = Math.max(20, vw * 0.04);
         const list = sections();
         const idx = Math.max(0, activeIndex(list));
+        const liveIdx = m > 0.5 ? activeIndex(list) : -1;
+        if (liveIdx !== lastSec) {
+          lastSec = liveIdx;
+          setActiveSec(liveIdx);
+        }
         let px = vw - pad - span * 0.5;
         // keep it clear of the top edge so its menu has room above and below
         const minY = Math.max(pad, vw < 768 ? 24 : 72) + span * 0.5;
@@ -407,7 +502,7 @@ export function Butterfly() {
         idle = f < 0.04 && !openRef.current && Math.abs(read - readTarget) < 0.002;
 
         /* ---- wingbeat ---- */
-        const { fore: aF, hind: aH } = reduce ? { fore: 4, hind: 4 } : wings.step(dt, f, m);
+        const { fore: aF, hind: aH } = reduce ? { fore: 4, hind: 4 } : wings.step(dt, f, Math.max(m, st.card * 0.75));
         const inv = 1 / Math.max(dt, 1e-3);
         velF += ((aF - prevF) * inv - velF) * Math.min(1, dt * 30);
         velH += ((aH - prevH) * inv - velH) * Math.min(1, dt * 30);
@@ -430,14 +525,19 @@ export function Butterfly() {
         const tgx = 3 * u * u * (p1.x - p0.x) + 6 * u * pp * (p2.x - p1.x) + 3 * pp * pp * (p3.x - p2.x);
         const tgy = 3 * u * u * (p1.y - p0.y) + 6 * u * pp * (p2.y - p1.y) + 3 * pp * pp * (p3.y - p2.y);
         const g = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-        const is = s0 * Math.pow(hero.s / s0, g);
-        const introHeading = lerp((Math.atan2(tgy, tgx) * 180) / Math.PI + 90, hero.r, smoothstep(0.35, 1, p));
+        const flownS = s0 * Math.pow(hero.s / s0, g);
+        const flownHeading = lerp((Math.atan2(tgy, tgx) * 180) / Math.PI + 90, hero.r, smoothstep(0.35, 1, p));
+        // then glide from "fills the screen" into the title card
+        const cp = cardPose(vw, vh);
+        const c = st.card;
+        const is = Math.exp(lerp(Math.log(flownS), Math.log(cp.s), c));
+        const introHeading = lerp(flownHeading, cp.r, c);
 
         /* ---- blend splash <-> perched ---- */
         const s = Math.exp(lerp(Math.log(is), Math.log(span / SPAN), m));
         const size = SPAN * s;
-        let x = lerp(ix, spring.x, m);
-        let y = lerp(iy, spring.y, m);
+        let x = lerp(lerp(ix, cp.x, c), spring.x, m);
+        let y = lerp(lerp(iy, cp.y, c), spring.y, m);
 
         const drift = f * (1 - pp * (1 - m)) * Math.min(vw, vh) * 0.012;
         x += drift * Math.sin(t * PI2 * 0.23);
@@ -468,7 +568,9 @@ export function Butterfly() {
         const th = f > 0.3 ? 40 : 12;
         const sign = velF < -th ? -1 : velF > th ? 1 : 0;
         if (sign === -1 && prevVelSign !== -1) {
-          if (f > 0.3) {
+          if (c > 0.9 && m < 0.2 && f <= 0.3) {
+            ripple(x, vh * horizonY(vw, vh), span * 0.12, 0.22);
+          } else if (f > 0.3) {
             // full trail on the splash; once it is the menu, only faint little taps
             const small = 1 - 0.85 * m;
             ripple(x, y, clamp(size * 0.12 * (1 - 0.6 * m), 4, 40), (0.1 + 0.28 * f) * small);
@@ -541,14 +643,21 @@ export function Butterfly() {
         emitFlight();
       };
 
-      const reveal = () =>
+      // the title card: the name writes itself in, the horizon draws across, the rest rises in
+      const reveal = () => {
+        if (visits().count > 1) document.querySelector("[data-welcome]")?.classList.remove("hidden");
         animate("[data-reveal]", {
           opacity: [0, 1],
           y: [14, 0],
-          duration: 1200,
-          delay: stagger(120),
+          duration: 1100,
+          delay: stagger(110),
           ease: "outExpo",
         });
+        const write = document.querySelector<HTMLElement>("[data-write]");
+        if (write) animate(write, { clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"], duration: 1100, ease: "inOutQuad" });
+        const horizon = document.querySelector<HTMLElement>("[data-horizon]");
+        if (horizon) animate(horizon, { scaleX: [0, 1], opacity: [0, 1], duration: 1300, ease: "inOutCubic" });
+      };
 
       let odd = false;
       const ticker = createTimer({
@@ -561,22 +670,60 @@ export function Butterfly() {
       });
       let flight: ReturnType<typeof createTimeline> | undefined;
       revealRef.current = reveal;
-      const landed = () => {
-        landedRef.current = true;
-        if (!skipIntro && homeRef.current && window.scrollY < vh * 0.2) {
+      // touchdown at full screen (full intro only)
+      const touchdown = () => {
+        if (homeRef.current && window.scrollY < vh * 0.2) {
           const hp = heroPose(vw, vh);
           // a heavy touchdown: the rings spread out past its wings into the white gap
-          ripple(hp.x, hp.y, Math.min(110, SPAN * hp.s * 0.1), 1.4);
+          ripple(hp.x, hp.y, Math.min(70, SPAN * hp.s * 0.06), 0.55);
         }
-        if (homeRef.current) reveal();
       };
+      let revealed = false;
+      const landed = () => {
+        landedRef.current = true;
+        markIntroSeen();
+        if (homeRef.current && !revealed) {
+          revealed = true;
+          reveal();
+        }
+      };
+
+      // any scroll, tap or key skips straight to the finished title card
+      const skipEvents = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+      const stopSkipping = () => skipEvents.forEach((ev) => window.removeEventListener(ev, skip));
+      function skip() {
+        stopSkipping();
+        if (!flight) return;
+        flight.cancel();
+        flight = undefined;
+        st.p = 1;
+        st.land = 1;
+        st.show = 1;
+        animate(st, { card: 1, duration: 600, ease: "outCubic" });
+        landed();
+      }
+
       if (skipIntro) landed();
-      else
+      else if (shortIntro) {
+        // returning visitor: fade in at the title card with a short settle
         flight = createTimeline()
-          .add(st, { show: 1, duration: 600, ease: "linear" }, 0)
-          .add(st, { p: 1, duration: 8200, ease: "linear" }, 0)
-          .add(st, { land: 1, duration: 3200, ease: "linear" }, 5600)
-          .call(landed, 7600);
+          .add(st, { show: 1, duration: 700, ease: "outQuad" }, 0)
+          .add(st, { card: 1, duration: 1400, ease: "outCubic" }, 0)
+          .call(landed, 250)
+          .call(stopSkipping, 1400);
+        skipEvents.forEach((ev) => window.addEventListener(ev, skip, { passive: true }));
+      } else {
+        // first visit: under 5 s. Fly in (3.2 s), a short beat at full screen, then the title card
+        flight = createTimeline()
+          .add(st, { show: 1, duration: 350, ease: "linear" }, 0)
+          .add(st, { p: 1, duration: 3200, ease: "linear" }, 0)
+          .add(st, { land: 1, duration: 1500, ease: "linear" }, 1800)
+          .call(touchdown, 3200)
+          .add(st, { card: 1, duration: 1200, ease: "inOutCubic" }, 3600)
+          .call(landed, 3600)
+          .call(stopSkipping, 4800);
+        skipEvents.forEach((ev) => window.addEventListener(ev, skip, { passive: true }));
+      }
 
       if (process.env.NODE_ENV !== "production") {
         // dev-only: jump the intro to a moment and settle (for inspecting stills)
@@ -596,6 +743,7 @@ export function Butterfly() {
         document.removeEventListener("pointerleave", onLeave);
         ticker.cancel();
         flight?.cancel();
+        stopSkipping();
         scene.dispose();
         canvas.remove();
       };
@@ -656,16 +804,23 @@ export function Butterfly() {
       >
         <ul className="flex flex-col gap-3 py-4 group-data-[side=left]/menu:items-end group-data-[side=right]/menu:items-start">
           {nav.map((item) => {
-            const active = item.href === pathname;
+            const here = item.href === pathname;
             return (
               <li key={item.href} className="opacity-0">
                 <Link
                   href={item.href}
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    // already here: "Home" etc. glide back to the top
+                    if (here) {
+                      e.preventDefault();
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                    setOpen(false);
+                  }}
                   onBlur={hideSoon}
                   onFocus={show}
-                  aria-current={active ? "page" : undefined}
-                  className="group/link flex items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-500 [text-shadow:0_0_12px_#fff,0_0_6px_#fff,0_0_2px_#fff] transition-colors hover:text-neutral-950 aria-[current=page]:text-neutral-950"
+                  aria-current={here ? "page" : undefined}
+                  className="group/link flex items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-400 [text-shadow:0_0_12px_#fff,0_0_6px_#fff,0_0_2px_#fff] transition-colors hover:text-neutral-950 aria-[current=page]:text-neutral-950"
                 >
                   <span
                     aria-hidden="true"
@@ -673,6 +828,42 @@ export function Butterfly() {
                   />
                   {item.label}
                 </Link>
+
+                {/* you are here: this page's sections, with the route's dots */}
+                {here && secs.length > 0 && (
+                  <ul aria-label={`${item.label} sections`} className="mb-1 mt-3 flex flex-col gap-2 group-data-[side=left]/menu:items-end group-data-[side=right]/menu:items-start">
+                    {secs.map((label, i) => {
+                      const current = i === activeSec;
+                      const passed = i < activeSec;
+                      return (
+                        <li key={label + i}>
+                          <button
+                            type="button"
+                            onClick={() => goToSection(i)}
+                            onBlur={hideSoon}
+                            onFocus={show}
+                            aria-current={current ? "location" : undefined}
+                            className={`flex items-center gap-2.5 whitespace-nowrap text-[10px] tracking-[0.16em] [text-shadow:0_0_12px_#fff,0_0_6px_#fff] transition-colors hover:text-neutral-900 group-data-[side=left]/menu:flex-row-reverse ${
+                              current ? "text-neutral-900" : "text-neutral-400"
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`block h-[7px] w-[7px] rounded-full border transition-all ${
+                                current
+                                  ? "border-neutral-900 bg-neutral-900 ring-2 ring-neutral-900/15"
+                                  : passed
+                                    ? "border-neutral-500 bg-neutral-500"
+                                    : "border-neutral-300 bg-white"
+                              }`}
+                            />
+                            {label}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </li>
             );
           })}

@@ -26,12 +26,12 @@ export function EasterEggs() {
     const w = window as unknown as { hire?: () => string; __greeted?: boolean };
     w.hire = () => {
       void copy();
-      return `${contact.email} — copied. Talk soon. ${site.person}`;
+      return `${contact.email} copied. Talk soon! ${site.person}`;
     };
     if (!w.__greeted) {
       w.__greeted = true;
       console.log(
-        "%cʚɞ  magmastormy%c\n\nHello, curious one. You opened the console — I like you already.\n\n" +
+        "%cʚɞ  magmastormy%c\n\nHello, curious one. You opened the console, so I like you already.\n\n" +
           `${site.person}\nAI master’s student (NJUPT) · CS graduate · founder, Maridali Studio\n` +
           `${contact.email}\n${contact.links.map((l) => l.href).join("\n")}\n\n` +
           "Type  hire()  to copy my email.\nPsst: type “hire” on the page, or press and hold the butterfly.",
@@ -63,7 +63,7 @@ export function EasterEggs() {
           dropIntoWater({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: 18, s: 1.4 });
         }
         if (note) {
-          note.textContent = ok ? "Email copied — talk soon." : `Write to ${contact.email} — talk soon.`;
+          note.textContent = ok ? "Email copied. Talk soon!" : `Write to me at ${contact.email}. Talk soon!`;
           animate(note, {
             opacity: [{ to: 1, duration: 500 }, { to: 1, duration: 2600 }, { to: 0, duration: 900 }],
             y: [8, 0],

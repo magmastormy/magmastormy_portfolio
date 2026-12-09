@@ -3,8 +3,10 @@ import { Fraunces, Inter } from "next/font/google";
 import { Butterfly } from "@/components/butterfly/Butterfly";
 import { Route } from "@/components/butterfly/Route";
 import { EasterEggs } from "@/components/EasterEggs";
+import { VisitAnalytics } from "@/components/VisitAnalytics";
 import { Ripples } from "@/components/water/Ripples";
 import "./globals.css";
+import { siteUrl } from "./site-url";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -21,9 +23,21 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "magmastormy — Takudzwa Stanley Maguma",
+  metadataBase: new URL(siteUrl),
+  title: "magmastormy · Takudzwa Stanley Maguma",
   description:
-    "Takudzwa Stanley Maguma: AI master’s student at NJUPT, computer science graduate and founder of Maridali Studio. Software, research, drawings and photographs.",
+    "Takudzwa Stanley Maguma: software engineer and AI master’s student at NJUPT, Nanjing. Founder of Maridali Studio. Open to AI, ML, SE and full-stack roles from mid-2027.",
+  openGraph: {
+    type: "website",
+    siteName: "magmastormy",
+    title: "Takudzwa Stanley Maguma · magmastormy",
+    description: "Software engineer and AI master’s student in Nanjing. Research, products and side projects.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Takudzwa Stanley Maguma · magmastormy",
+    description: "Software engineer and AI master’s student in Nanjing.",
+  },
 };
 
 export default function RootLayout({
@@ -40,6 +54,8 @@ export default function RootLayout({
         <Route />
         {/* for the curious */}
         <EasterEggs />
+        {/* anonymous, cookie-free page views (Vercel); personal ?ref= links show per company */}
+        <VisitAnalytics />
         {children}
       </body>
     </html>

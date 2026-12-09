@@ -6,7 +6,7 @@ import { Label, Perch, column } from "@/components/ui";
 import { beyond, education, experience, site, stack, story } from "../content";
 
 export const metadata: Metadata = {
-  title: "About — magmastormy",
+  title: "About · magmastormy",
   description: `${site.person}: education, experience and the tools I build with.`,
 };
 

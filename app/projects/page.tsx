@@ -4,10 +4,10 @@ import { ContactFooter } from "@/components/ContactFooter";
 import { Reveal } from "@/components/Reveal";
 import { Collection } from "@/components/specimens/Collection";
 import { Label, Perch, column } from "@/components/ui";
-import { site, specimens } from "../content";
+import { shelves, site } from "../content";
 
 export const metadata: Metadata = {
-  title: "Projects — magmastormy",
+  title: "Projects · magmastormy",
   description: `The full collection: research, AI tools, products and experiments by ${site.person}.`,
 };
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function Projects() {
   return (
     <main className="relative text-neutral-900">
-      <section data-section data-label="Projects" className="relative z-10 pb-12 pt-10 md:pb-16 md:pt-10">
+      <section data-section data-label="Projects" className="pb-4 pt-10 md:pb-6 md:pt-10">
         <Reveal className={column}>
           <Perch />
           <Link
@@ -35,13 +35,29 @@ export default function Projects() {
             The full collection.
           </h1>
           <p data-r className="mt-8 max-w-[52ch] text-[15px] leading-[1.75] text-neutral-600">
-            Research, AI tools, products and experiments — each pinned as its own species. Open one to read its notes.
+            Research, AI tools, products and side projects. Each one is pinned as its own species, so open one to read more.
           </p>
-          <Collection items={specimens} />
         </Reveal>
       </section>
 
-      <ContactFooter n="02" />
+      {/* two shelves: AI first, then software engineering */}
+      {shelves.map((shelf, i) => (
+        <section
+          key={shelf.key}
+          id={shelf.key}
+          data-section
+          data-label={shelf.title}
+          className={`py-12 md:py-16 ${i === shelves.length - 1 ? "relative z-10" : ""}`}
+        >
+          <Reveal className={column}>
+            <Perch />
+            <Label n={String(i + 2).padStart(2, "0")}>{shelf.title}</Label>
+            <Collection items={[...shelf.items]} />
+          </Reveal>
+        </section>
+      ))}
+
+      <ContactFooter n={String(shelves.length + 2).padStart(2, "0")} />
     </main>
   );
 }

@@ -7,13 +7,18 @@ export const site = {
   name: "magmastormy",
   person: "Takudzwa Stanley Maguma",
   tagline: "AI master’s student · CS graduate · founder, Maridali Studio",
+  /** what I'm looking for: one plain line, shown on the title card and in Contact */
+  lookingFor: "Open to AI, machine learning, software engineering and full-stack roles from mid-2027. Internships, full-time or freelance, remote or on-site.",
+  cv: "/Takudzwa-Stanley-Maguma-CV.pdf",
+  /** the title card, beside the butterfly */
+  bio: "Software engineer and AI master’s student in Nanjing. I like building things people actually use, and I sweat the small details.",
 };
 
 export const about = {
-  heading: "I build software that thinks, and I slow down for the things that don’t.",
+  heading: "I’m from Chinhoyi. These days I’m in Nanjing.",
   body: [
-    "I’m Takudzwa Stanley Maguma — magmastormy online. I studied computer science at Wenzhou University and I’m now doing a master’s in artificial intelligence at NJUPT in Nanjing, researching how vision models learn from only a few examples.",
-    "I run Maridali Studio, an independent design and development practice, and I build with AI every day — from LLM-powered products and agent workflows to the AI tools I use to ship faster. Away from the keyboard I draw, take photographs and pay attention to nature — butterflies, mostly.",
+    "I grew up in Zimbabwe, did my computer science degree in Wenzhou, and I’m now doing a master’s in AI at NJUPT. My research is about getting vision models to recognise new things from just a few examples.",
+    "I also run Maridali Studio, where I design and build software for clients from start to finish, and I use AI tools a lot in that work. When I’m not coding, I’m usually drawing, taking photos, or outside looking for butterflies.",
   ],
   facts: [
     { k: "Based in", v: "Nanjing, China" },
@@ -23,15 +28,14 @@ export const about = {
   ],
 };
 
-/** Menu revealed by hovering the butterfly. */
+/**
+ * Menu revealed by hovering the butterfly: just the pages. Under the page
+ * you're on, the menu also lists that page's sections (read live from the page).
+ */
 export const nav = [
-  { label: "Index", href: "/" },
+  { label: "Home", href: "/" },
   { label: "About", href: "/about" },
-  { label: "Education", href: "/about#education" },
-  { label: "Tool stack", href: "/about#stack" },
   { label: "Projects", href: "/projects" },
-  { label: "Drawn & made", href: "/#making" },
-  { label: "Contact", href: "#contact" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -41,21 +45,21 @@ export const nav = [
 export const story = {
   heading: "A computer scientist who never stopped being a naturalist.",
   body: [
-    "I grew up in Zimbabwe and came to China to study. Four years of computer science at Wenzhou University taught me algorithms, data mining and software engineering; along the way I tested e-commerce platforms, sold industrial valves across Africa, and built a live-streaming front end used under heavy traffic.",
-    "Now I’m a master’s student in artificial intelligence at NJUPT, researching few-shot semantic segmentation: teaching vision transformers to recognise new things — in photos, medical scans and satellite images — from only a handful of examples.",
-    "Through Maridali Studio I design and build software end to end, and AI is part of how I work: I build products on top of language models, design agent workflows, and use AI coding tools daily while still writing and reviewing the critical parts by hand. The other half of me is outdoors with a sketchbook and a camera. Butterflies are the reason this site looks the way it does.",
+    "I left Zimbabwe to study in China, and I’ve been on the move ever since. Four years of computer science at Wenzhou University taught me the basics properly: algorithms, data mining, software engineering. It also taught me to test things until they break.",
+    "I learned a lot outside class too. I tested e-commerce sites, sold industrial valves to buyers in Africa, and during an internship I built the real-time features of a live-streaming platform, front end and back end. Now at NJUPT I research how a vision transformer can segment something after seeing it only once, in photos, medical scans and satellite images.",
+    "Maridali Studio is my own practice. I take products from the first sketch to something running for real, and many of them use language models. I use AI coding tools every day, but I still write and review the important parts myself. Outside of all that, I’m usually somewhere with a sketchbook or a camera.",
   ],
 };
 
 export const education = [
   {
-    years: "2025 — 2027",
+    years: "2025–2027",
     title: "M.S. Artificial Intelligence",
     where: "Nanjing University of Posts and Telecommunications · Nanjing",
     note: "Expected July 2027. Research in few-shot semantic segmentation, domain generalisation and frequency-domain image analysis. Deep Learning, Computer Vision, Pattern Recognition, Advanced Machine Learning.",
   },
   {
-    years: "2021 — 2025",
+    years: "2021–2025",
     title: "B.S. Computer Science",
     where: "Wenzhou University · Wenzhou",
     note: "Data Structures and Algorithms, Advanced Algorithms, Machine Learning, Advanced Data Mining, Software Engineering, Linear Algebra; C, Python and Java.",
@@ -67,37 +71,37 @@ export const experience = [
     years: "Present",
     title: "Founder",
     where: "Maridali Studio · independent",
-    note: "An independent design and development practice building custom digital products for clients, from interface to infrastructure.",
+    note: "My own design and development practice. I build custom software for clients, from the interface down to the servers.",
   },
   {
     years: "Present",
     title: "Technology lead",
-    where: "CYCi — Christian Youth Club · Lesotho",
-    note: "Leading the technology department and the team building CYCi’s web system: public site, member resource hub and back office.",
+    where: "CYCi, Christian Youth Club · Lesotho",
+    note: "I lead the technology department and the team building CYCi’s website, member hub and back office.",
   },
   {
     years: "2025",
     title: "Software engineer intern",
     where: "Project Antioch · live-streaming platform, remote",
-    note: "Hired for the front end, worked as a full-stack engineer: built features end to end, from the interface to the backend, ready to merge into the main system — real-time Q&A and voting in Next.js and React, a proxy streaming setup, and performance tuning for heavy concurrent traffic.",
+    note: "I was hired for the front end but ended up working across the whole stack, building features that were ready to merge into the main system. That included real-time Q&A and voting in Next.js and React, a proxy streaming setup, and tuning performance for heavy traffic.",
   },
   {
-    years: "2023 — 2025",
+    years: "2023–2025",
     title: "Community assistant",
     where: "Wenzhou University",
-    note: "Looked after student housing welfare and was the link between students and the school administration. Awarded an official alumni certificate for the role.",
+    note: "I looked after student housing welfare and was the go-between for students and the university. I received an official alumni certificate for the role.",
   },
   {
     years: "2024",
     title: "Sales intern",
     where: "Wenzhou Hede Valve Co., Ltd.",
-    note: "Ran the full sales cycle on Alibaba International Station and cold outreach; won three long-term accounts and helped open Kenya and South Africa within three months.",
+    note: "I sold valves through Alibaba International Station and cold outreach, handling every step from enquiry to signed contract. I won three long-term accounts and helped open up Kenya and South Africa within three months.",
   },
   {
     years: "2023",
     title: "Freelance software tester",
     where: "citystationers.co.za · skyrisecelebrity.com · remote",
-    note: "End-to-end manual testing of e-commerce and social platforms; proposed a batch-upload feature that cut the time to add store items.",
+    note: "I tested e-commerce and social platforms by hand, end to end, and suggested a batch-upload feature that made adding store items much faster.",
   },
 ];
 
@@ -112,8 +116,8 @@ export const stack = [
 
 export const beyond = [
   { k: "Drawing", v: "Pencil and ink, mostly from life." },
-  { k: "Photography", v: "Nature up close — wings, leaves, light." },
-  { k: "Butterflies", v: "The reason for the butterfly." },
+  { k: "Photography", v: "Nature up close: wings, leaves, light." },
+  { k: "Butterflies", v: "Hence the butterfly." },
 ];
 
 import type { Look } from "@/components/specimens/species";
@@ -132,7 +136,12 @@ export type Specimen = {
   stack: string[];
   notes: string[];
   look: Look;
+  /** a live site or product page */
   href?: string;
+  /** source code */
+  repo?: string;
+  /** which shelf of the collection it belongs on */
+  group: "ai" | "se";
   /** shown on the home page; the full collection lives on /projects */
   featured?: boolean;
 };
@@ -140,22 +149,61 @@ export type Specimen = {
 export const specimens: Specimen[] = [
   {
     title: "Few-Shot Segmentation",
+    group: "ai",
     featured: true,
     latin: "Paucis exemplis",
     kind: "Research · NJUPT",
-    year: "2025 — ongoing",
-    summary: "Master’s research: teaching a vision transformer to segment new things from only one or five examples.",
+    year: "Since 2025",
+    summary: "My master’s research: getting a vision transformer to segment new things from one or five examples.",
     role: "Master’s research",
     stack: ["PyTorch", "Vision Transformers", "LoRA", "Frequency-domain normalisation"],
     notes: [
-      "Fine-tuning a ViT with LoRA and frequency-domain normalisation so it generalises across very different imagery.",
+      "I fine-tune a ViT with LoRA and frequency-domain normalisation so it holds up on very different kinds of images.",
       "Cross-domain evaluation on natural photos (PASCAL VOC), medical scans (ISIC 2018) and satellite images (DeepGlobe).",
-      "Current baseline on PASCAL-5i: 46.50% mean 1-shot and 52.87% mean 5-shot mIoU — and climbing.",
+      "Current baseline on PASCAL-5i: 46.50% mean 1-shot and 52.87% mean 5-shot mIoU. I’m working on beating it.",
     ],
     look: { warm: { h: 160, s: 0.85 }, cool: { h: -30, s: 1.2 }, base: { h: 190, s: 0.6 }, seed: 23, stretch: 1.08 },
   },
   {
+    title: "Architect Pro",
+    group: "ai",
+    featured: true,
+    latin: "Architectus clarus",
+    kind: "AI tooling",
+    year: "Since 2025",
+    summary: "A diagram studio that uses AI to turn plain language, long essays or diagram code into editable system diagrams.",
+    role: "Solo design & engineering",
+    stack: ["React", "LLM APIs", "Mermaid", "Kroki", "D3", "Clerk"],
+    notes: [
+      "Streams tokens in real time for short prompts, and runs concept extraction on long-form text.",
+      "An auto-repair loop validates generated Mermaid code and retries up to five times.",
+      "A quality optimiser scores every diagram and fixes it automatically when the score drops.",
+      "There’s a visual canvas editor on top. It’s still in development, and it’s where I try out new ways of working with LLMs.",
+    ],
+    look: { warm: { h: 245, s: 0.75 }, cool: { h: -12, s: 1.15 }, base: { h: 205, s: 0.55, l: 0.02 }, seed: 5, stretch: 1.1 },
+  },
+  {
+    title: "MultiStrategy EA",
+    group: "ai",
+    repo: "https://github.com/magmastormy/metatrader-multistrategy-ea",
+    featured: true,
+    latin: "Mercator consensus",
+    kind: "Quant · machine learning",
+    year: "2025–2026",
+    summary: "An automated trading system where more than 15 strategies have to agree before it places a trade.",
+    role: "Personal project",
+    stack: ["MetaTrader 5", "Python", "CatBoost", "XGBoost", "LightGBM", "ZeroMQ"],
+    notes: [
+      "Strategy modules in three tiers (institutional, structure, indicator) vote with weights, so no single strategy can open a trade on its own.",
+      "A layered pre-trade risk gate: correlation, exposure, drawdown, spread, session and market regime.",
+      "Tuned per asset class across forex, metals, indices and 18 synthetic-index families, with a Python ML bridge to per-class model ensembles.",
+      "It has been profitable over long stretches of testing.",
+    ],
+    look: { warm: { h: 22, s: 1.1, l: 0.02 }, cool: { h: -90, s: 1.0 }, base: { h: 120, s: 0.45, l: -0.02 }, seed: 29, stretch: 0.95 },
+  },
+  {
     title: "AI-Image Detection",
+    group: "ai",
     latin: "Spectrum veritatis",
     kind: "Computer vision",
     year: "2026",
@@ -164,115 +212,87 @@ export const specimens: Specimen[] = [
     stack: ["Python", "TensorFlow", "FFT"],
     notes: [
       "Extracts frequency-spectrum (FFT) signatures from each image.",
-      "Real camera photos and GAN or diffusion outputs leave different traces there — the model learns to see them.",
-      "A full pipeline from extraction to classification.",
+      "Real photos and images from GANs or diffusion models leave different traces in the spectrum, and the model learns to tell them apart.",
+      "The whole pipeline, from feature extraction to classification.",
     ],
     look: { warm: { h: 220, s: 0.55, l: 0.04 }, cool: { h: 40, s: 0.6 }, base: { h: 230, s: 0.35, l: -0.02 }, seed: 26, stretch: 1.12 },
   },
   {
-    title: "Mutapa",
-    latin: "Mutapa pecunia",
-    kind: "Fintech",
-    year: "2026",
-    summary: "A mobile payment platform for Zimbabwe — a local answer to Alipay and WeChat Pay.",
-    role: "Founder, Maridali Studio",
-    stack: ["Flutter", "Node.js", "Signed ledger"],
-    notes: [
-      "A multi-currency wallet that holds US dollars and ZiG side by side.",
-      "Merchant payments, with a merchant directory operators can add, activate and suspend.",
-      "Every payment lands in a signed, auditable ledger, so a receipt stays proof.",
-      "Next on the roadmap: bills, airtime top-up and cash-out rails.",
-    ],
-    look: { warm: { h: 16, s: 1.05, l: 0.03 }, cool: { h: -72, s: 0.9 }, base: { h: 8 }, seed: 3, stretch: 1.04 },
-  },
-  {
-    title: "Architect Pro",
-    featured: true,
-    latin: "Architectus clarus",
-    kind: "AI tooling",
-    year: "2025 — ongoing",
-    summary: "An AI diagram-authoring studio: plain language, long essays or raw code in, editable system diagrams out.",
-    role: "Solo design & engineering",
-    stack: ["React", "LLM APIs", "Mermaid", "Kroki", "D3", "Clerk"],
-    notes: [
-      "Streams tokens in real time for short prompts, and runs concept extraction on long-form text.",
-      "An auto-repair loop validates generated Mermaid code and retries up to five times.",
-      "A quality optimiser scores every diagram and fixes it automatically when the score drops.",
-      "A visual canvas editor on top. Still in active development — my testbed for LLM-integration patterns.",
-    ],
-    look: { warm: { h: 245, s: 0.75 }, cool: { h: -12, s: 1.15 }, base: { h: 205, s: 0.55, l: 0.02 }, seed: 5, stretch: 1.1 },
-  },
-  {
-    title: "Forge",
-    latin: "Fabrica ignea",
-    kind: "Developer SaaS",
-    year: "2026",
-    summary: "A developer-ecosystem product from Maridali Studio: one home for a team’s tools, with AI in the workflow.",
-    role: "Founder, Maridali Studio",
-    stack: ["Next.js", "Turborepo", "Clerk", "Claude API", "Docker"],
-    notes: [
-      "A monorepo of apps and shared packages, built to grow one module at a time.",
-      "Authentication and teams through Clerk; AI features through the Claude API.",
-      "Containerised for local development and deployment.",
-    ],
-    look: { warm: { h: -16, s: 1.15, l: -0.02 }, cool: { s: 0.12, l: 0.04 }, base: { h: -8, l: -0.03 }, seed: 8, stretch: 0.96 },
-  },
-  {
     title: "Gates",
+    group: "se",
+    href: "https://axiom-engineering-studio.vercel.app/work/gates-focus-enforcement",
     featured: true,
     latin: "Custos silentii",
     kind: "Desktop app",
-    year: "2024 — ongoing",
-    summary: "A desktop productivity engine built around focus: blocking, sessions and schedules that hold.",
+    year: "Since 2024",
+    summary: "A desktop app that helps you focus by blocking distractions and keeping your sessions and schedule on track.",
     role: "Design & engineering",
     stack: ["Tauri", "Rust", "React", "TypeScript", "Windows APIs"],
     notes: [
       "Focus enforcement with website and app blocking, and session management.",
       "Scheduling, Pomodoro automation and analytics.",
       "Real-time UI sync across multiple windows, over Rust–TypeScript IPC.",
-      "System-level reliability through the Windows APIs.",
+      "Uses the Windows APIs for the system-level parts, so the blocking actually holds.",
     ],
     look: { warm: { s: 0.1, l: 0.06 }, cool: { h: 6, s: 1.25 }, base: { h: 195, s: 0.5 }, seed: 11, stretch: 1.0 },
   },
   {
-    title: "MultiStrategy EA",
-    featured: true,
-    latin: "Mercator consensus",
-    kind: "Quant · machine learning",
-    year: "2025 — 2026",
-    summary: "An autonomous trading system where 15+ strategies must agree before a single trade is placed.",
-    role: "Personal project",
-    stack: ["MetaTrader 5", "Python", "CatBoost", "XGBoost", "LightGBM", "ZeroMQ"],
+    title: "Mutapa",
+    group: "se",
+    latin: "Mutapa pecunia",
+    kind: "Fintech",
+    year: "2026",
+    summary: "A mobile payment platform for Zimbabwe, built along the lines of Alipay and WeChat Pay.",
+    role: "Founder, Maridali Studio",
+    stack: ["Flutter", "Node.js", "Signed ledger"],
     notes: [
-      "Three tiers of strategy modules (institutional, structure, indicator) vote by weighted consensus — no single strategy can open a trade alone.",
-      "A layered pre-trade risk gate: correlation, exposure, drawdown, spread, session and market regime.",
-      "Tuned per asset class across forex, metals, indices and 18 synthetic-index families, with a Python ML bridge to per-class model ensembles.",
-      "Profitable across sustained testing.",
+      "A multi-currency wallet that holds US dollars and ZiG side by side.",
+      "Merchant payments, with a merchant directory operators can add, activate and suspend.",
+      "Every payment goes into a signed ledger that can be audited, so a receipt always counts as proof.",
+      "Next on the roadmap: bills, airtime top-up and cash-out rails.",
     ],
-    look: { warm: { h: 22, s: 1.1, l: 0.02 }, cool: { h: -90, s: 1.0 }, base: { h: 120, s: 0.45, l: -0.02 }, seed: 29, stretch: 0.95 },
+    look: { warm: { h: 16, s: 1.05, l: 0.03 }, cool: { h: -72, s: 0.9 }, base: { h: 8 }, seed: 3, stretch: 1.04 },
   },
   {
     title: "CYCi Web System",
+    group: "se",
     latin: "Communitas iuvenum",
     kind: "Platform · Lesotho",
     year: "2026",
-    summary: "The public website, member resource hub and back office for CYCi — Christian Youth Club, in Lesotho.",
+    summary: "The website, member hub and back office for CYCi, the Christian Youth Club in Lesotho.",
     role: "Technology lead, CYCi",
     stack: ["Next.js", "Payload CMS", "PostgreSQL", "Google Cloud", "Firebase Auth", "Vercel"],
     notes: [
       "Three surfaces in one app: the public site, an authenticated resource hub and the Payload back office.",
-      "Hosted close to its people: functions in Cape Town, the database in Google Cloud’s Johannesburg region.",
+      "Hosted close to its users, with functions in Cape Town and the database in Google Cloud’s Johannesburg region.",
       "One shared sign-in with the CYCi youth app through Firebase Auth.",
-      "Delivered by a small team working in parallel, card by card, with written architecture maps.",
+      "Built by a small team working in parallel from written architecture plans.",
     ],
     look: { warm: { h: 78, s: 0.9 }, cool: { h: -28, s: 1.05 }, base: { h: 40, s: 0.7 }, seed: 14, stretch: 1.02 },
   },
   {
+    title: "Forge",
+    group: "se",
+    latin: "Fabrica ignea",
+    kind: "Developer SaaS",
+    year: "2026",
+    summary: "A product for developer teams that puts their tools in one place, with AI built in.",
+    role: "Founder, Maridali Studio",
+    stack: ["Next.js", "Turborepo", "Clerk", "Claude API", "Docker"],
+    notes: [
+      "A monorepo of apps and shared packages, so new modules can be added one at a time.",
+      "Authentication and teams through Clerk; AI features through the Claude API.",
+      "Containerised for local development and deployment.",
+    ],
+    look: { warm: { h: -16, s: 1.15, l: -0.02 }, cool: { s: 0.12, l: 0.04 }, base: { h: -8, l: -0.03 }, seed: 8, stretch: 0.96 },
+  },
+  {
     title: "WalletFrame",
+    group: "se",
     latin: "Crumena frugalis",
     kind: "Full-stack",
-    year: "2024 — 2025",
-    summary: "A personal budgeting and savings app — my senior project at Wenzhou University.",
+    year: "2024–2025",
+    summary: "A budgeting and savings app I built as my senior project at Wenzhou University.",
     role: "Senior project",
     stack: ["React", "Vite", "Node.js", "MongoDB"],
     notes: [
@@ -283,22 +303,8 @@ export const specimens: Specimen[] = [
     look: { warm: { h: 8, s: 0.95, l: 0.05 }, cool: { h: -150, s: 0.7 }, base: { h: 20, s: 0.8 }, seed: 32, stretch: 1.0 },
   },
   {
-    title: "AfriConnect Professionals",
-    latin: "Cor africanum",
-    kind: "Product",
-    year: "2026",
-    summary: "A curated dating platform for African professionals.",
-    role: "Design & engineering, Maridali Studio",
-    stack: ["TypeScript", "Turborepo", "Docker"],
-    notes: [
-      "A curated, invitation-minded experience rather than an endless swipe.",
-      "Built as a monorepo of apps and shared packages, ready to grow past the MVP.",
-      "Brand, documents and product designed alongside the code.",
-    ],
-    look: { warm: { h: -34, s: 1.1, l: 0.02 }, cool: { h: 120, s: 0.8 }, base: { h: -14, l: -0.02 }, seed: 17, stretch: 1.06 },
-  },
-  {
     title: "BCF Scholars",
+    group: "se",
     latin: "Scholaris aurea",
     kind: "Education",
     year: "2026",
@@ -308,9 +314,25 @@ export const specimens: Specimen[] = [
     notes: [
       "Scholarship and university directories, online applications, news and scholar stories.",
       "An admin console to run it all.",
-      "Security hardened end to end: validated environment, no hard-coded secrets.",
+      "Security was tightened throughout: validated environment settings and no hard-coded secrets.",
     ],
     look: { warm: { h: 14, s: 0.95, l: 0.04 }, cool: { h: 22, s: 0.7, l: -0.06 }, base: { h: 210, s: 0.45 }, seed: 20, stretch: 0.98 },
+  },
+  {
+    title: "AfriConnect Professionals",
+    group: "se",
+    latin: "Cor africanum",
+    kind: "Product",
+    year: "2026",
+    summary: "A curated dating platform for African professionals.",
+    role: "Design & engineering, Maridali Studio",
+    stack: ["TypeScript", "Turborepo", "Docker"],
+    notes: [
+      "Curated and invitation-based, not endless swiping.",
+      "Built as a monorepo of apps and shared packages, ready to grow past the MVP.",
+      "I designed the brand and documents alongside the product.",
+    ],
+    look: { warm: { h: -34, s: 1.1, l: 0.02 }, cool: { h: 120, s: 0.8 }, base: { h: -14, l: -0.02 }, seed: 17, stretch: 1.06 },
   },
 ];
 
@@ -324,14 +346,19 @@ export const making: Made[] = [
 
 export const contact = {
   heading: "Say hello.",
-  note: "Projects, research, collaborations — or butterflies.",
+  note: "Projects, research, collaborations, or just to talk about butterflies.",
   /** Chinhoyi → Alberton → Wenzhou → Nanjing, great-circle: ≈ 13,074 km */
-  journey: "≈ 13,000 km flown so far · next stop?",
+  journey: "Roughly 13,000 km so far. Next stop?",
   email: "takustanleymagma@gmail.com",
   links: [
     { label: "GitHub", href: "https://github.com/magmastormy" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/Takudzwa-stanley-maguma" },
+    { label: "Instagram", href: "https://www.instagram.com/magmastormy" },
   ],
 };
 
 export const featured = specimens.filter((s) => s.featured);
+export const shelves = [
+  { key: "ai", title: "AI & machine learning", items: specimens.filter((s) => s.group === "ai") },
+  { key: "se", title: "Software engineering", items: specimens.filter((s) => s.group === "se") },
+] as const;
