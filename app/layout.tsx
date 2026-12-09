@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Butterfly } from "@/components/butterfly/Butterfly";
 import { Route } from "@/components/butterfly/Route";
@@ -7,6 +7,7 @@ import { VisitAnalytics } from "@/components/VisitAnalytics";
 import { Ripples } from "@/components/water/Ripples";
 import "./globals.css";
 import { siteUrl } from "./site-url";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -21,6 +22,13 @@ const fraunces = Fraunces({
   weight: "300",
   style: ["normal", "italic"],
 });
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#13110f" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -44,7 +52,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Day / Night, applied before first paint so there is no flash */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="text-neutral-900 antialiased">
         {/* the page is still water: things that land on it make ripples */}
         <Ripples />

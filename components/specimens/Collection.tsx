@@ -400,7 +400,7 @@ function CaseStudy({
   return (
     <>
     {/* white backdrop; the page's water layer is lifted just above it while this is open */}
-    <div ref={backdropRef} aria-hidden="true" className="fixed inset-0 z-[48] bg-white" />
+    <div ref={backdropRef} aria-hidden="true" className="paper fixed inset-0 z-[48]" />
     <div
       ref={sheetRef}
       role="dialog"

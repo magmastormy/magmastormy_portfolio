@@ -104,6 +104,7 @@ export class ButterflyScene {
   private dist = 1;
   private maxDpr = 1.5;
   lowPower = false;
+  private shadowBoost = 1;
 
   constructor(textures: { fore: HTMLCanvasElement; hind: HTMLCanvasElement; body: HTMLCanvasElement }) {
     const renderer = new THREE.WebGLRenderer({
@@ -117,7 +118,7 @@ export class ButterflyScene {
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap; // no per-frame blur passes (VSM needed two)
+    renderer.shadowMap.type = THREE.PCFShadowMap; // filtered, soft-edged via shadow.radius; no extra blur passes
     this.renderer = renderer;
 
     const aniso = renderer.capabilities.getMaxAnisotropy();
@@ -139,6 +140,7 @@ export class ButterflyScene {
     const key = new THREE.DirectionalLight(0xfffaf2, 2.25);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
+    key.shadow.radius = 3;
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.5;
     this.scene.add(key, key.target);
@@ -265,7 +267,7 @@ export class ButterflyScene {
     const h = f.alt;
     this.paper.position.set(bx, by, -h);
     this.paper.scale.set(this.vw * 6, this.vh * 6, 1);
-    this.paperMat.opacity = f.shadow;
+    this.paperMat.opacity = Math.min(0.9, f.shadow * this.shadowBoost);
 
     // fit the shadow camera tightly around the butterfly
     const reach = h + size + 200;
@@ -295,6 +297,12 @@ export class ButterflyScene {
     } catch {
       // older drivers: the first frame compiles instead
     }
+  }
+
+  /** By night the shadow is pure black and a little stronger, so it still reads on dark paper. */
+  setNight(night: boolean) {
+    this.shadowBoost = night ? 2.1 : 1;
+    this.paperMat.color.set(night ? 0x000000 : 0x2a1e14);
   }
 
   /** Lighter rendering for weaker devices: 1x pixels and no cast shadow. */

@@ -144,12 +144,12 @@ export function Route() {
         </mask>
       </defs>
       {/* the road ahead, barely there */}
-      <path d={geo.d} fill="none" stroke="#171717" strokeOpacity="0.16" strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 8" />
+      <path d={geo.d} fill="none" style={{ stroke: "rgb(var(--ink))" }} strokeOpacity="0.16" strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 8" />
       {/* the road already flown */}
       <path
         d={geo.d}
         fill="none"
-        stroke="#171717"
+        style={{ stroke: "rgb(var(--ink))" }}
         strokeOpacity="0.55"
         strokeWidth="2.2"
         strokeLinecap="round"

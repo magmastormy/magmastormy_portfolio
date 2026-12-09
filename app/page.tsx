@@ -11,15 +11,6 @@ export default function Home() {
       {/* --------------------------------------------- splash → title card */}
       <section className="relative h-svh">
         <div className="pointer-events-none absolute inset-0 z-30">
-          {/* while the butterfly loads: a quiet wordmark, so the page is never blank */}
-          <p
-            data-loader
-            aria-hidden="true"
-            className="absolute inset-0 grid animate-[loader-in_1.2s_ease_0.25s_both] place-items-center text-[10px] uppercase tracking-[0.5em] text-neutral-400"
-          >
-            magmastormy
-          </p>
-
           {/* still water: the horizon the butterfly settles above */}
           <span
             data-horizon

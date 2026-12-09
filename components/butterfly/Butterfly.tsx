@@ -11,6 +11,7 @@ import { WingBeat } from "./wingbeat";
 import { dropIntoWater } from "../water/Ripples";
 import { emitFlight, flight as perchState, placeFor } from "./flight";
 import { introSeen, markIntroSeen, visits } from "@/lib/visits";
+import { followSystem, onTheme, setTheme } from "@/lib/theme";
 import type { ButterflyScene } from "./scene";
 
 type Pose = { x: number; y: number; s: number; r: number };
@@ -82,6 +83,16 @@ export function Butterfly() {
 
   /* ---- the menu the butterfly carries ---- */
   const [open, setOpen] = useState(false);
+  // Day / Night
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const stopFollowing = followSystem();
+    const stopWatching = onTheme(setDark);
+    return () => {
+      stopFollowing();
+      stopWatching();
+    };
+  }, []);
   // the current page's sections, for the menu's "you are here"
   const [secs, setSecs] = useState<string[]>([]);
   const [activeSec, setActiveSec] = useState(-1);
@@ -198,7 +209,6 @@ export function Butterfly() {
       } catch (err) {
         console.error("[butterfly] WebGL unavailable", err);
         // no butterfly on this device: show the title card text straight away
-        document.querySelectorAll<HTMLElement>("[data-loader]").forEach((el) => (el.style.opacity = "0"));
         document.querySelectorAll<HTMLElement>("[data-reveal], [data-write], [data-horizon]").forEach((el) => {
           el.style.opacity = "1";
           el.style.clipPath = "none";
@@ -207,20 +217,17 @@ export function Butterfly() {
         return;
       }
       if (weak) scene.setLowPower();
+      const stopSceneTheme = onTheme((night) => scene.setNight(night));
       const canvas = scene.renderer.domElement;
       // compile the shaders off the critical path, so the first frame doesn't stall
       scene.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
       await scene.warm();
       performance.mark("butterfly:ready"); // timings are visible in DevTools → Performance
       if (disposed) {
+        stopSceneTheme();
         scene.dispose();
         return;
       }
-      // the butterfly is ready: the little loading wordmark gives way
-      document.querySelectorAll<HTMLElement>("[data-loader]").forEach((el) => {
-        el.style.transition = "opacity .5s ease";
-        el.style.opacity = "0";
-      });
       canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0";
       host.prepend(canvas);
 
@@ -744,6 +751,7 @@ export function Butterfly() {
         ticker.cancel();
         flight?.cancel();
         stopSkipping();
+        stopSceneTheme();
         scene.dispose();
         canvas.remove();
       };
@@ -820,7 +828,7 @@ export function Butterfly() {
                   onBlur={hideSoon}
                   onFocus={show}
                   aria-current={here ? "page" : undefined}
-                  className="group/link flex items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-400 [text-shadow:0_0_12px_#fff,0_0_6px_#fff,0_0_2px_#fff] transition-colors hover:text-neutral-950 aria-[current=page]:text-neutral-950"
+                  className="group/link flex items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-400 [text-shadow:0_0_12px_var(--halo),0_0_6px_var(--halo),0_0_2px_var(--halo)] transition-colors hover:text-neutral-950 aria-[current=page]:text-neutral-950"
                 >
                   <span
                     aria-hidden="true"
@@ -843,7 +851,7 @@ export function Butterfly() {
                             onBlur={hideSoon}
                             onFocus={show}
                             aria-current={current ? "location" : undefined}
-                            className={`flex items-center gap-2.5 whitespace-nowrap text-[10px] tracking-[0.16em] [text-shadow:0_0_12px_#fff,0_0_6px_#fff] transition-colors hover:text-neutral-900 group-data-[side=left]/menu:flex-row-reverse ${
+                            className={`flex items-center gap-2.5 whitespace-nowrap text-[10px] tracking-[0.16em] [text-shadow:0_0_12px_var(--halo),0_0_6px_var(--halo)] transition-colors hover:text-neutral-900 group-data-[side=left]/menu:flex-row-reverse ${
                               current ? "text-neutral-900" : "text-neutral-400"
                             }`}
                           >
@@ -867,6 +875,20 @@ export function Butterfly() {
               </li>
             );
           })}
+          {/* Day / Night */}
+          <li className="mt-3 opacity-0">
+            <button
+              type="button"
+              onClick={() => setTheme(!dark)}
+              onBlur={hideSoon}
+              onFocus={show}
+              aria-label={dark ? "Switch to day" : "Switch to night"}
+              className="flex items-center gap-2 whitespace-nowrap text-[10px] uppercase tracking-[0.3em] text-neutral-400 [text-shadow:0_0_12px_var(--halo),0_0_6px_var(--halo)] transition-colors hover:text-neutral-900"
+            >
+              <span aria-hidden="true">{dark ? "☀" : "☾"}</span>
+              {dark ? "Day" : "Night"}
+            </button>
+          </li>
         </ul>
       </nav>
     </div>

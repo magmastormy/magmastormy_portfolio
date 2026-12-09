@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { onTheme } from "@/lib/theme";
 
 /**
  * The page itself is still water. Anything can drop into it:
@@ -61,6 +62,7 @@ const VIEW = /* glsl */ `
 precision highp float;
 uniform sampler2D uState;
 uniform vec2 uRes;
+uniform float uNight; // 0 = day (shaded flanks), 1 = night (light catching the ripples)
 varying vec2 vUv;
 
 void main() {
@@ -74,8 +76,11 @@ void main() {
   float shade = dot(nrm, L) / L.z;          // 1.0 on still water
   // a small dead zone: faint, far-travelled rings vanish instead of lingering
   float dark = clamp((1.0 - shade) * 1.5 - 0.006, 0.0, 0.11);
-  // ripples on white paper: only their shaded flanks show, tinted like water
-  gl_FragColor = vec4(vec3(0.03, 0.06, 0.08) * dark, dark); // premultiplied
+  // by night only the slopes facing the light catch it: single, faint rings
+  float lit = clamp((shade - 1.0) * 1.1 - 0.006, 0.0, 0.065);
+  vec4 day = vec4(vec3(0.03, 0.06, 0.08) * dark, dark);      // premultiplied
+  vec4 night = vec4(vec3(0.93, 0.9, 0.85) * lit, lit);
+  gl_FragColor = mix(day, night, uNight);
 }
 `;
 
@@ -135,7 +140,7 @@ export function Ripples() {
       const view = new THREE.ShaderMaterial({
         vertexShader: VERT,
         fragmentShader: VIEW,
-        uniforms: { uState: { value: a.texture }, uRes: { value: new THREE.Vector2(4, 4) } },
+        uniforms: { uState: { value: a.texture }, uRes: { value: new THREE.Vector2(4, 4) }, uNight: { value: 0 } },
         transparent: true,
         depthTest: false,
         depthWrite: false,
@@ -213,7 +218,10 @@ export function Ripples() {
       window.addEventListener("water:drop", onDrop);
       window.addEventListener("resize", resize);
 
+      const stopTheme = onTheme((dark) => (view.uniforms.uNight.value = dark ? 1 : 0));
+
       cleanup = () => {
+        stopTheme();
         cancelAnimationFrame(raf);
         window.removeEventListener("water:drop", onDrop);
         window.removeEventListener("resize", resize);

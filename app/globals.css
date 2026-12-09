@@ -1,12 +1,55 @@
 @import "tailwindcss";
 
+/* Night is a class on <html> (set before first paint; see layout.tsx) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --blue: #1b3bff;
   --blue-deep: #0a1a8f;
   --paper: #ffffff;
+  /* soft glow behind small text, so it stays readable over other things */
+  --halo: #ffffff;
+  /* the route and other hairline ink */
+  --ink: 23 23 23;
+  color-scheme: light;
 }
 
 html {
+  background: var(--paper);
+}
+
+/* ---- Night: a warm, decorated ink rather than flat black ------------------ */
+.dark {
+  color-scheme: dark;
+  --paper: #13110f;
+  --halo: #13110f;
+  --ink: 236 230 220;
+  /* the grey scale flips to ivory-on-ink, so every neutral-* utility follows */
+  --color-white: #13110f;
+  --color-neutral-50: #1a1816;
+  --color-neutral-100: #211e1b;
+  --color-neutral-200: #2e2a26;
+  --color-neutral-300: #48423c;
+  --color-neutral-400: #7d756c;
+  --color-neutral-500: #9b9389;
+  --color-neutral-600: #b9b1a6;
+  --color-neutral-700: #cfc8bd;
+  --color-neutral-800: #e0d9cf;
+  --color-neutral-900: #ece6dc;
+  --color-neutral-950: #f5f0e8;
+}
+/* moonlight from the top right, a cool shimmer low on the left, and fine film grain */
+html.dark,
+.dark .paper {
+  background:
+    radial-gradient(1100px 680px at 78% -8%, rgb(222 196 152 / 0.075), transparent 62%),
+    radial-gradient(900px 620px at -6% 108%, rgb(120 156 178 / 0.06), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--paper);
+  background-attachment: fixed;
+}
+/* a light page and the case-study backdrop share the same surface */
+.paper {
   background: var(--paper);
 }
 
@@ -51,28 +94,23 @@ body {
 
 /* ---- the migration route ---- */
 .route-node {
-  fill: #fff;
-  stroke: rgb(23 23 23 / 0.25);
+  fill: var(--paper);
+  stroke: rgb(var(--ink) / 0.25);
   stroke-width: 1;
   transition: fill 0.8s ease, stroke 0.8s ease;
 }
 .route-node.is-passed {
-  fill: rgb(23 23 23 / 0.7);
-  stroke: rgb(23 23 23 / 0.7);
+  fill: rgb(var(--ink) / 0.7);
+  stroke: rgb(var(--ink) / 0.7);
 }
 .route-next {
   fill: none;
-  stroke: rgb(23 23 23 / 0.35);
+  stroke: rgb(var(--ink) / 0.35);
   stroke-width: 1;
   stroke-dasharray: 2 3;
   transform-box: fill-box;
   transform-origin: center;
   animation: breathe 3.6s ease-in-out infinite;
-}
-
-@keyframes loader-in {
-  from { opacity: 0; letter-spacing: 0.7em; }
-  to { opacity: 1; letter-spacing: 0.5em; }
 }
 
 @keyframes breathe {

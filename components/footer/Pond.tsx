@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { animate } from "animejs";
+import { onTheme } from "@/lib/theme";
 
 /**
  * Still water. A height-field wave simulation runs on the GPU (two-channel
@@ -95,6 +96,7 @@ uniform sampler2D uState;
 uniform sampler2D uUnder;
 uniform vec2 uRes;
 uniform float uReady;
+uniform float uNight;
 uniform float uShore; // uv height of the footer's top edge (the water above it is "shallow")
 varying vec2 vUv;
 
@@ -116,22 +118,40 @@ void main() {
   float shimmerFade = 1.0 - smoothstep(uShore + above * 0.2, 1.0, vUv.y);
   // a calm halo around every word keeps the text readable on white
   float calm = smoothstep(2.0, 30.0, padDist(vUv * uSize));
-  float reveal = smoothstep(0.06, 0.38, energy) * uReady * revealFade * calm;
+  // by day the water opens crisply; by night it opens more gently and is never
+  // fully see-through, so the reveal melts into the ink instead of cutting a hole
+  float openDay = smoothstep(0.06, 0.38, energy);
+  float openNight = smoothstep(0.08, 0.7, energy);
+  openNight = openNight * openNight * (3.0 - 2.0 * openNight) * 0.6;
+  float reveal = mix(openDay, openNight, uNight) * uReady * revealFade * calm;
 
   // refraction: what's underneath bends with the slope of the water
   vec3 under = texture2D(uUnder, vUv + grad * 0.035).rgb;
+  // by night what lies beneath sinks into the dark: quieter colour, pulled toward the page's ink
+  float lum = dot(under, vec3(0.299, 0.587, 0.114));
+  vec3 ink = vec3(0.075, 0.067, 0.059);
+  vec3 nightUnder = mix(ink, mix(vec3(lum), under, 0.55), 0.55);
+  under = mix(under, nightUnder, uNight);
 
   // the paper surface itself catches a whisper of light on the ripples
   vec3 L = normalize(vec3(-0.45, 0.55, 0.75));
-  float shade = clamp(0.55 + 0.45 * dot(nrm, L) / L.z, 0.9, 1.0);
-  shade = mix(1.0, shade, shimmerFade * smoothstep(0.0, 16.0, padDist(vUv * uSize)));
-  vec3 col = mix(vec3(shade), under, reveal);
+  float lightness = 0.55 + 0.45 * dot(nrm, L) / L.z; // 1.0 on still water
+  float shimmer = shimmerFade * smoothstep(0.0, 16.0, padDist(vUv * uSize));
+  // calm water is fully transparent, so the page (and its texture) shows through;
+  // ripples show as faint shading by day and faint light by night
+  float dayA = clamp(1.0 - lightness, 0.0, 0.1) * shimmer;
+  float nightA = clamp(abs(1.0 - lightness) * 0.6, 0.0, 0.055) * shimmer; // soft rims by night
+  float surfA = mix(dayA, nightA, uNight);
+  vec3 surf = mix(vec3(0.0), vec3(0.93, 0.9, 0.85), uNight) * surfA;
 
   // glints on the open water
   vec3 R = reflect(-L, nrm);
-  col += pow(max(R.z, 0.0), 80.0) * 0.35 * reveal;
+  float glint = pow(max(R.z, 0.0), 80.0) * mix(0.35, 0.12, uNight) * reveal;
 
-  gl_FragColor = vec4(col, 1.0);
+  // premultiplied: what lies underneath where it's open, the surface elsewhere
+  vec3 rgb = under * reveal + surf * (1.0 - reveal) + glint;
+  float a = clamp(reveal + surfA * (1.0 - reveal) + glint, 0.0, 1.0);
+  gl_FragColor = vec4(rgb, a);
 }
 `;
 
@@ -213,11 +233,11 @@ export function Pond({ className }: { className?: string }) {
 
       let renderer: import("three").WebGLRenderer;
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+        renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, premultipliedAlpha: true });
       } catch {
         return; // no WebGL: the footer simply stays white
       }
-      renderer.setClearColor(0xffffff, 1);
+      renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // shaders write display values directly
       const canvas = renderer.domElement;
       canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y";
@@ -275,6 +295,7 @@ export function Pond({ className }: { className?: string }) {
           uUnder: { value: blank },
           uRes: { value: new THREE.Vector2(4, 4) },
           uReady: { value: 0 },
+          uNight: { value: 0 },
           uShore: { value: 1 },
         },
         depthTest: false,
@@ -338,13 +359,13 @@ export function Pond({ className }: { className?: string }) {
         rtA.setSize(sw, sh);
         rtB.setSize(sw, sh);
         // start from flat water (height 0), then restore the white page clear
-        renderer.setClearColor(0x000000, 1);
+        renderer.setClearColor(0x000000, 0);
         renderer.setRenderTarget(rtA);
         renderer.clear();
         renderer.setRenderTarget(rtB);
         renderer.clear();
         renderer.setRenderTarget(null);
-        renderer.setClearColor(0xffffff, 1);
+        renderer.setClearColor(0x000000, 0);
         sim.uniforms.uRes.value.set(sw, sh);
         view.uniforms.uRes.value.set(sw, sh);
         measurePads();
@@ -466,7 +487,13 @@ export function Pond({ className }: { className?: string }) {
       });
       ro.observe(host);
 
+      const stopTheme = onTheme((dark) => {
+        view.uniforms.uNight.value = dark ? 1 : 0;
+        wokeAt = performance.now(); // redraw once in the new light
+      });
+
       cleanup = () => {
+        stopTheme();
         cancelAnimationFrame(raf);
         io.disconnect();
         ro.disconnect();
