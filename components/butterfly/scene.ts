@@ -305,12 +305,12 @@ export class ButterflyScene {
     this.paperMat.color.set(night ? 0x000000 : 0x2a1e14);
   }
 
-  /** Lighter rendering for weaker devices: 1x pixels and no cast shadow. */
+  /** Lighter rendering for weaker devices: no cast shadow, and 1x pixels (2x on phones: small canvas, dense screen). */
   setLowPower() {
     if (this.lowPower) return;
     this.lowPower = true;
-    this.maxDpr = 1;
-    this.renderer.setPixelRatio(1);
+    this.maxDpr = window.innerWidth < 768 ? 2 : 1;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.maxDpr));
     this.renderer.setSize(this.vw, this.vh, false);
     this.key.castShadow = false; // skips the shadow pass entirely
     this.paper.visible = false;

@@ -55,6 +55,9 @@ uniform vec2 uB;        // stick segment end (uv)
 uniform float uRadius;  // stick radius (texels)
 uniform float uPush;    // how hard the stick presses this step
 uniform float uDamp;
+uniform float uHeal;    // how much of an open window survives this step
+uniform float uOpen;    // touch: how far a finger opens a window in the water (0 = not touching)
+uniform float uOpenR;   // touch: the window's radius (texels)
 varying vec2 vUv;
 
 float segDist(vec2 p, vec2 a, vec2 b) {
@@ -83,9 +86,11 @@ void main() {
   h *= smoothstep(-2.0, 4.0, padDist(vUv * uSize));
 
   float d = segDist(vUv * uRes, uA * uRes, uB * uRes);
-  h -= uPush * smoothstep(uRadius, 0.0, d);
+  h -= uPush * (1.0 - smoothstep(0.0, uRadius, d));
 
-  gl_FragColor = vec4(h, s.r, 0.0, 1.0);
+  // the window holds for a moment, then heals
+  float open = max(s.b * uHeal, uOpen * (1.0 - smoothstep(uOpenR * 0.45, uOpenR, d)));
+  gl_FragColor = vec4(h, s.r, open, 1.0);
 }
 `;
 
@@ -97,6 +102,7 @@ uniform sampler2D uUnder;
 uniform vec2 uRes;
 uniform float uReady;
 uniform float uNight;
+uniform float uTouch; // 1 on touch screens: taps open a window, rings only shimmer
 uniform float uShore; // uv height of the footer's top edge (the water above it is "shallow")
 varying vec2 vUv;
 
@@ -123,7 +129,10 @@ void main() {
   float openDay = smoothstep(0.06, 0.38, energy);
   float openNight = smoothstep(0.08, 0.7, energy);
   openNight = openNight * openNight * (3.0 - 2.0 * openNight) * 0.6;
-  float reveal = mix(openDay, openNight, uNight) * uReady * revealFade * calm;
+  float byWave = mix(openDay, openNight, uNight) * (1.0 - 0.8 * uTouch);
+  // a tapped window; its rim wobbles with the ripples passing through it
+  float window = smoothstep(0.14, 0.6, texture2D(uState, vUv + grad * 0.12).b) * mix(1.0, 0.75, uNight);
+  float reveal = max(byWave, window) * uReady * revealFade * calm;
 
   // refraction: what's underneath bends with the slope of the water
   vec3 under = texture2D(uUnder, vUv + grad * 0.035).rgb;
@@ -173,16 +182,19 @@ async function paintUnderneath(w: number, fullH: number, top: number): Promise<H
   ctx.fillStyle = g;
   ctx.fillRect(0, -top, w, fullH);
 
+  const portrait = h > w * 1.3; // phones: everything fits the screen's width
+
   // the butterfly, large and slightly turned, sunk under the surface
   try {
     const { paintSpecimen } = await import("../specimens/species");
-    const url = await paintSpecimen({ seed: 2 }, Math.min(1400, Math.round(Math.max(w, h) * 0.9)));
+    const size = portrait ? w * 1.35 : Math.max(w * 1.05, h * 1.6);
+    const px = portrait ? Math.min(1000, Math.round(size)) : Math.min(1400, Math.round(Math.max(w, h) * 0.9));
+    const url = await paintSpecimen({ seed: 2 }, px);
     const img = new Image();
     img.src = url;
     await img.decode();
-    const size = Math.max(w * 1.05, h * 1.6);
     ctx.save();
-    ctx.translate(w * 0.62, h * 0.55);
+    ctx.translate(w * (portrait ? 0.58 : 0.62), h * 0.55);
     ctx.rotate((-12 * Math.PI) / 180);
     ctx.globalAlpha = 0.92;
     ctx.drawImage(img, -size / 2, -size / 2, size, size);
@@ -201,7 +213,13 @@ async function paintUnderneath(w: number, fullH: number, top: number): Promise<H
 
   // the name, written on the bottom of the pond
   const family = getComputedStyle(document.body).getPropertyValue("--font-fraunces").trim() || "Georgia, serif";
-  const size = Math.round(Math.min(w * 0.15, h * 0.34));
+  const size = Math.round(portrait ? w * 0.2 : Math.min(w * 0.15, h * 0.34));
+  if (portrait) {
+    // runs down the right-hand side, where no text floats
+    ctx.translate(w * 0.78, h * 0.55);
+    ctx.rotate(Math.PI / 2);
+    ctx.translate(-w / 2, -h * 0.5);
+  }
   const font = `italic 300 ${size}px ${family}`;
   try {
     await document.fonts.load(font);
@@ -282,6 +300,9 @@ export function Pond({ className }: { className?: string }) {
           uRadius: { value: 3 },
           uPush: { value: 0 },
           uDamp: { value: 0.991 },
+          uHeal: { value: 1 },
+          uOpen: { value: 0 },
+          uOpenR: { value: 30 },
         },
         depthTest: false,
         depthWrite: false,
@@ -296,6 +317,7 @@ export function Pond({ className }: { className?: string }) {
           uRes: { value: new THREE.Vector2(4, 4) },
           uReady: { value: 0 },
           uNight: { value: 0 },
+          uTouch: { value: window.matchMedia("(pointer: coarse)").matches ? 1 : 0 },
           uShore: { value: 1 },
         },
         depthTest: false,
@@ -314,12 +336,14 @@ export function Pond({ className }: { className?: string }) {
       let under: import("three").Texture | null = null;
       let painting = 0;
       const SIM_SCALE = 0.42; // one simulation texel per 2 CSS px: fine, thin ripples
+      // big screens: 1x is plenty for water. Phones: small canvas, dense screen, so draw it sharp
+      const pixelRatio = () => (W < 768 ? Math.min(window.devicePixelRatio || 1, 2) : 1);
 
       const repaintUnder = async () => {
         const id = ++painting;
-        const dpr = 1;
-        const cw = Math.min(2048, Math.round(W * dpr));
-        const ch = Math.min(2048, Math.round(H * dpr));
+        const k = Math.min(pixelRatio(), 2048 / W, 2048 / H); // one scale for both axes: no stretching
+        const cw = Math.round(W * k);
+        const ch = Math.round(H * k);
         const c = await paintUnderneath(cw, ch, Math.round(ch * (1 - shore)));
         if (disposed || id !== painting) return;
         under?.dispose();
@@ -351,8 +375,7 @@ export function Pond({ className }: { className?: string }) {
         const fr = zone.getBoundingClientRect();
         shore = clamp01(fr.height / Math.max(1, r.height));
         view.uniforms.uShore.value = shore;
-        // the water is soft by nature: 1x pixels are plenty and far cheaper
-        renderer.setPixelRatio(1);
+        renderer.setPixelRatio(pixelRatio());
         renderer.setSize(W, H, false);
         const sw = Math.max(16, Math.round(W * SIM_SCALE));
         const sh = Math.max(16, Math.round(H * SIM_SCALE));
@@ -380,7 +403,48 @@ export function Pond({ className }: { className?: string }) {
         const r = host.getBoundingClientRect();
         return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height, r };
       };
+      const noteTouched = () => {
+        if (touched) return;
+        touched = true;
+        const hint = document.querySelector<HTMLElement>("[data-pond-hint]");
+        if (hint) animate(hint, { opacity: 0, duration: 1200, ease: "outQuad" });
+      };
+
+      // fingers: a tap opens a window, a sideways swipe paints a trail; vertical drags
+      // stay with the browser so the page scrolls normally
+      const finger = { down: false, swiping: false, x: 0, y: 0, at: 0 };
+      let tap: { x: number; y: number } | null = null;
+      zone.style.touchAction = "pan-y pinch-zoom";
+      const onDown = (e: PointerEvent) => {
+        if (e.pointerType !== "touch" || !e.isPrimary) return;
+        Object.assign(finger, { down: true, swiping: false, x: e.clientX, y: e.clientY, at: performance.now() });
+        stick.inside = false;
+      };
+      const onUp = (e: PointerEvent) => {
+        if (e.pointerType !== "touch" || !finger.down) return;
+        finger.down = false;
+        const still = Math.hypot(e.clientX - finger.x, e.clientY - finger.y) < 12;
+        if (still && !finger.swiping && performance.now() - finger.at < 600) {
+          const { x, y } = toUv(e);
+          tap = { x, y };
+          noteTouched();
+        }
+        finger.swiping = false;
+      };
+      const onCancel = () => {
+        finger.down = finger.swiping = false;
+      };
+      zone.addEventListener("pointerdown", onDown, { passive: true });
+      window.addEventListener("pointerup", onUp, { passive: true });
+      window.addEventListener("pointercancel", onCancel, { passive: true });
+
       const onMove = (e: PointerEvent) => {
+        if (e.pointerType === "touch") {
+          if (!finger.down) return;
+          const mx = Math.abs(e.clientX - finger.x);
+          if (!finger.swiping && !(mx > 10 && mx > Math.abs(e.clientY - finger.y))) return;
+          finger.swiping = true;
+        }
         const { x, y, r } = toUv(e);
         // the stick only touches the water inside the footer; ripples travel beyond it
         const fr = zone.getBoundingClientRect();
@@ -400,11 +464,7 @@ export function Pond({ className }: { className?: string }) {
         const dpx = Math.hypot((x - stick.lx) * r.width, (y - stick.ly) * r.height);
         stick.speed = Math.max(stick.speed, dpx);
         stick.moved = true;
-        if (!touched) {
-          touched = true;
-          const hint = document.querySelector<HTMLElement>("[data-pond-hint]");
-          if (hint) animate(hint, { opacity: 0, duration: 1200, ease: "outQuad" });
-        }
+        noteTouched();
       };
       window.addEventListener("pointermove", onMove, { passive: true });
 
@@ -414,9 +474,10 @@ export function Pond({ className }: { className?: string }) {
       let idleDrop = performance.now() + 2500;
       let dropsLeft = 3; // a few hint drops per visit, not forever
       let nextMeasure = 0;
+      let lastStep = performance.now();
       const step = (now: number) => {
         raf = requestAnimationFrame(step);
-        const pending = (stick.moved && stick.inside) || (!touched && dropsLeft > 0 && now > idleDrop);
+        const pending = !!tap || (stick.moved && stick.inside) || (!touched && dropsLeft > 0 && now > idleDrop);
         if (pending) wokeAt = now;
         // still water costs nothing: once the last ripple has died out, stop drawing
         if (now - wokeAt > 7000) return;
@@ -427,8 +488,23 @@ export function Pond({ className }: { className?: string }) {
           nextMeasure = now + 400;
         }
 
+        const dt = Math.min(0.1, (now - lastStep) / 1000);
+        lastStep = now;
         let push = 0;
-        if (stick.moved && stick.inside) {
+        let open = 0;
+        if (tap) {
+          sim.uniforms.uA.value.set(tap.x, tap.y);
+          sim.uniforms.uB.value.set(tap.x, tap.y);
+          sim.uniforms.uRadius.value = 9;
+          sim.uniforms.uOpenR.value = 88 * SIM_SCALE;
+          push = 0.4;
+          open = 1;
+          tap = null;
+        } else if (stick.moved && stick.inside) {
+          if (finger.swiping) {
+            open = 0.9;
+            sim.uniforms.uOpenR.value = 58 * SIM_SCALE;
+          }
           // faster strokes press harder; a slow drag still leaves a gentle wake
           push = Math.min(0.3, 0.04 + stick.speed * 0.006);
           sim.uniforms.uA.value.set(stick.lx, stick.ly);
@@ -442,7 +518,7 @@ export function Pond({ className }: { className?: string }) {
           sim.uniforms.uA.value.set(x, y);
           sim.uniforms.uB.value.set(x, y);
           sim.uniforms.uRadius.value = 3;
-          push = 0.22;
+          push = view.uniforms.uTouch.value ? 0.12 : 0.22;
           idleDrop = now + 3200 + Math.random() * 2600;
         }
         stick.lx = stick.x;
@@ -454,6 +530,9 @@ export function Pond({ className }: { className?: string }) {
         for (let i = 0; i < 3; i++) {
           sim.uniforms.uState.value = rtA.texture;
           sim.uniforms.uPush.value = i === 0 ? push : 0;
+          sim.uniforms.uOpen.value = i === 0 ? open : 0;
+          // real time, not frames: a window closes in ~2.5 s on fast and slow phones alike
+          sim.uniforms.uHeal.value = i === 0 ? Math.exp(-dt * 0.8) : 1;
           renderer.setRenderTarget(rtB);
           renderer.render(simScene, camera);
           [rtA, rtB] = [rtB, rtA];
@@ -499,6 +578,10 @@ export function Pond({ className }: { className?: string }) {
         ro.disconnect();
         window.clearTimeout(resizeTimer);
         window.removeEventListener("pointermove", onMove);
+        zone.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onCancel);
+        zone.style.touchAction = "";
         rtA.dispose();
         rtB.dispose();
         sim.dispose();

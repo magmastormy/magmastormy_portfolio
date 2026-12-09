@@ -10,14 +10,14 @@ export default function Home() {
     <main className="relative text-neutral-900">
       {/* --------------------------------------------- splash → title card */}
       <section className="relative h-svh">
+        {/* still water: the horizon the butterfly settles above. It sits outside the text
+            layer (z-30) so it passes behind the butterfly (z-20), not across it. */}
+        <span
+          data-horizon
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-[6%] top-[45%] z-0 h-px origin-left bg-neutral-300 opacity-0 md:top-[74%]"
+        />
         <div className="pointer-events-none absolute inset-0 z-30">
-          {/* still water: the horizon the butterfly settles above */}
-          <span
-            data-horizon
-            aria-hidden="true"
-            className="absolute inset-x-[6%] top-[45%] h-px origin-left bg-neutral-300 opacity-0 md:top-[74%]"
-          />
-
           <div className="absolute inset-x-6 top-[52%] md:inset-x-auto md:left-[52%] md:right-12 md:top-1/2 md:-translate-y-[62%]">
             <p data-welcome data-reveal className="mb-5 hidden text-[10px] uppercase tracking-[0.34em] text-neutral-400 opacity-0">
               Welcome back.

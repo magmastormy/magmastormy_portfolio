@@ -482,7 +482,8 @@ export function Butterfly() {
         const stopKey = `${window.location.pathname}:${idx}`;
         if (m > 0.9 && st.land > 0.9 && activity < 0.15 && !visiting && stopKey !== announced) {
           announced = stopKey;
-          const place = placeFor(idx, list.length);
+          // no room beside the butterfly on phones: it just keeps saying "Menu"
+          const place = vw < 768 ? null : placeFor(idx, list.length);
           if (place) {
             setCaption(place, now);
             captionBackAt = now + 3400;

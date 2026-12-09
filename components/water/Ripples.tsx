@@ -52,7 +52,7 @@ void main() {
     if (float(i) >= uDropN) break;
     vec4 d = uDrops[i];
     float k = length((vUv - d.xy) * uRes);
-    h -= d.w * smoothstep(d.z, 0.0, k);
+    h -= d.w * (1.0 - smoothstep(0.0, d.z, k));
   }
   gl_FragColor = vec4(h, s.r, 0.0, 1.0);
 }
@@ -75,9 +75,9 @@ void main() {
   vec3 L = normalize(vec3(-0.45, 0.55, 0.75));
   float shade = dot(nrm, L) / L.z;          // 1.0 on still water
   // a small dead zone: faint, far-travelled rings vanish instead of lingering
-  float dark = clamp((1.0 - shade) * 1.5 - 0.006, 0.0, 0.11);
-  // by night only the slopes facing the light catch it: single, faint rings
-  float lit = clamp((shade - 1.0) * 1.1 - 0.006, 0.0, 0.065);
+  float dark = clamp((1.0 - shade) * 1.9 - 0.006, 0.0, 0.14);
+  // by night only the slopes facing the light catch it: single, soft rings
+  float lit = clamp((shade - 1.0) * 2.0 - 0.006, 0.0, 0.12);
   vec4 day = vec4(vec3(0.03, 0.06, 0.08) * dark, dark);      // premultiplied
   vec4 night = vec4(vec3(0.93, 0.9, 0.85) * lit, lit);
   gl_FragColor = mix(day, night, uNight);

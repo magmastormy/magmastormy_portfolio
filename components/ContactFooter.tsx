@@ -13,7 +13,7 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
   return (
     <section id="contact" data-section data-label="Contact" className="relative mt-4 min-h-[100svh] md:mt-8">
       {/* the water reaches up behind the previous section so ripples fade out softly */}
-      <Pond className="pointer-events-none absolute inset-x-0 bottom-0 top-[-45svh] z-0" />
+      <Pond className="pointer-events-none absolute inset-x-0 bottom-0 top-[-20svh] z-0 md:top-[-45svh]" />
 
       <Reveal className="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-between gap-16 px-6 py-12 md:px-12 md:pr-64 md:py-16">
         <Perch />
@@ -96,8 +96,9 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
           <span data-pad>
             © {new Date().getFullYear()} {site.person}
           </span>
-          <span data-pond-hint className="hidden text-neutral-400 md:block">
-            Move through the water
+          <span data-pond-hint data-pad className="order-first w-full text-neutral-400 md:order-none md:w-auto">
+            <span className="pointer-coarse:hidden">Move through the water</span>
+            <span className="hidden pointer-coarse:inline">Tap the water</span>
           </span>
           <a data-pad href="#" className="transition-colors hover:text-neutral-900">
             Back to top ↑
