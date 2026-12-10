@@ -105,6 +105,8 @@ export class ButterflyScene {
   private maxDpr = 1.5;
   lowPower = false;
   private shadowBoost = 1;
+  /** where the light comes from; shadows fall the other way */
+  readonly light = LIGHT_DIR.clone();
 
   constructor(textures: { fore: HTMLCanvasElement; hind: HTMLCanvasElement; body: HTMLCanvasElement }) {
     const renderer = new THREE.WebGLRenderer({
@@ -272,7 +274,7 @@ export class ButterflyScene {
     // fit the shadow camera tightly around the butterfly
     const reach = h + size + 200;
     this.key.target.position.set(bx, by, -h);
-    this.key.position.copy(this.key.target.position).addScaledVector(LIGHT_DIR, reach);
+    this.key.position.copy(this.key.target.position).addScaledVector(this.light, reach);
     const cam = this.key.shadow.camera;
     // tight bounds = sharp shadow from a small map (PCF has no edge seam)
     const half = size * 0.85 + h * 1.2 + 40;

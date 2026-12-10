@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ContactFooter } from "@/components/ContactFooter";
 import { Reveal } from "@/components/Reveal";
 import { Label, Perch, column } from "@/components/ui";
-import { beyond, education, experience, site, stack, story } from "../content";
+import { beyond, education, experience, site, stack, story } from "@/app/content";
 
 export const metadata: Metadata = {
   title: "About · magmastormy",

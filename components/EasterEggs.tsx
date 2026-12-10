@@ -34,7 +34,7 @@ export function EasterEggs() {
         "%cʚɞ  magmastormy%c\n\nHello, curious one. You opened the console, so I like you already.\n\n" +
           `${site.person}\nAI master’s student (NJUPT) · CS graduate · founder, Maridali Studio\n` +
           `${contact.email}\n${contact.links.map((l) => l.href).join("\n")}\n\n` +
-          "Type  hire()  to copy my email.\nPsst: type “hire” on the page, or press and hold the butterfly.",
+          "Type  hire()  to copy my email.\nPsst: type “hire” on the page.",
         "font: 600 14px/1.6 Georgia, serif; letter-spacing: .08em; color: #171717;",
         "font: 12px/1.6 ui-sans-serif, system-ui; color: #525252;",
       );
@@ -53,7 +53,12 @@ export function EasterEggs() {
       const target = document.getElementById("contact");
       const email = document.querySelector<HTMLElement>("#contact a[href^='mailto:']");
       const note = document.querySelector<HTMLElement>("[data-hire-note]");
-      if (!target) return;
+      if (!target) {
+        // on the home page: copy it, and let the table open its letter
+        await copy();
+        window.dispatchEvent(new Event("hire"));
+        return;
+      }
       target.scrollIntoView({ behavior: "smooth", block: "start" });
       const ok = await copy();
       // once it has arrived, a stone drops right on the email

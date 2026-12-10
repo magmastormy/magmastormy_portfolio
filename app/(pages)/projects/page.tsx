@@ -4,7 +4,7 @@ import { ContactFooter } from "@/components/ContactFooter";
 import { Reveal } from "@/components/Reveal";
 import { Collection } from "@/components/specimens/Collection";
 import { Label, Perch, column } from "@/components/ui";
-import { shelves, site } from "../content";
+import { shelves, site } from "@/app/content";
 
 export const metadata: Metadata = {
   title: "Projects · magmastormy",

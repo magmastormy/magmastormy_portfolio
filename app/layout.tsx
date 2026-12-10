@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
-import { Butterfly } from "@/components/butterfly/Butterfly";
-import { Route } from "@/components/butterfly/Route";
 import { EasterEggs } from "@/components/EasterEggs";
 import { VisitAnalytics } from "@/components/VisitAnalytics";
-import { Ripples } from "@/components/water/Ripples";
 import "./globals.css";
 import { siteUrl } from "./site-url";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -58,12 +55,6 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="text-neutral-900 antialiased">
-        {/* the page is still water: things that land on it make ripples */}
-        <Ripples />
-        {/* lives in the layout so it stays on screen and flies between pages */}
-        <Butterfly />
-        {/* the route it has flown, down the right margin */}
-        <Route />
         {/* for the curious */}
         <EasterEggs />
         {/* anonymous, cookie-free page views (Vercel); personal ?ref= links show per company */}
