@@ -1,24 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
-import { EasterEggs } from "@/components/EasterEggs";
-import { VisitAnalytics } from "@/components/VisitAnalytics";
-import "./globals.css";
+import { ClientLayout } from "./client-layout";
 import { siteUrl } from "./site-url";
-import { THEME_SCRIPT } from "@/lib/theme";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
-  weight: "300",
-  style: ["normal", "italic"],
-});
 
 export const viewport: Viewport = {
   themeColor: [
@@ -48,19 +30,5 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Day / Night, applied before first paint so there is no flash */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
-      <body className="text-neutral-900 antialiased">
-        {/* for the curious */}
-        <EasterEggs />
-        {/* anonymous, cookie-free page views (Vercel); personal ?ref= links show per company */}
-        <VisitAnalytics />
-        {children}
-      </body>
-    </html>
-  );
+  return <ClientLayout>{children}</ClientLayout>;
 }

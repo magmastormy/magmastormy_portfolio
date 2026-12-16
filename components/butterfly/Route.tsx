@@ -43,6 +43,7 @@ export function Route() {
   const flownRef = useRef<SVGPathElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const nodesRef = useRef<SVGGElement>(null);
+  const circlesRef = useRef<Element[]>([]);
 
   // measure the perches and lay out the route
   useEffect(() => {
@@ -75,6 +76,7 @@ export function Route() {
           lens.push(lens[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y));
         }
         const d = line.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("");
+        circlesRef.current = Array.from(nodesRef.current?.querySelectorAll("circle") ?? []);
         setGeo({
           d,
           length: lens[lens.length - 1],
@@ -115,9 +117,10 @@ export function Route() {
       if (Math.abs(len - lastLen) < 0.5) return;
       lastLen = len;
       flown.style.strokeDashoffset = String(geo.length - len);
-      nodesRef.current?.querySelectorAll("circle").forEach((c) => {
+      circlesRef.current.forEach((c) => {
         // the stop it is resting at counts as reached (it sits just below the butterfly)
-        c.classList.toggle("is-passed", Number(c.dataset.y) <= y + 70);
+        const node = c as HTMLElement;
+        node.classList.toggle("is-passed", Number(node.dataset.y) <= y + 70);
       });
     });
   }, [geo]);

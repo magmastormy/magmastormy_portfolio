@@ -259,21 +259,20 @@ export function Butterfly() {
         pointer.px = pointer.py = -1e4;
         pointer.speed = 0;
       };
+      let scrollTick = 0;
+      let scrolling = false;
+      const onScroll = () => {
+        scrolling = true;
+        window.clearTimeout(scrollTick);
+        scrollTick = window.setTimeout(() => { scrolling = false; refreshPerches(); }, 150);
+      };
       window.addEventListener("resize", onResize);
-      window.addEventListener("pointermove", onPointer, { passive: true });
+      window.addEventListener("scroll", onScroll, { passive: true });
       // presses count too (a press-and-hold may come before any movement)
       window.addEventListener("pointerdown", onPointer, { passive: true });
       document.addEventListener("pointerleave", onLeave);
 
       /* ---- the sections it perches beside ---- */
-      const sections = () => Array.from(document.querySelectorAll<HTMLElement>("[data-section]"));
-      const activeIndex = (list: HTMLElement[]) => {
-        let idx = -1;
-        list.forEach((el, i) => {
-          if (el.getBoundingClientRect().top <= vh * 0.45) idx = i;
-        });
-        return idx;
-      };
       // animated scalars, driven by anime.js. The intro only plays when the site
       // is entered on the home page; anywhere else it is already perched.
       // the full intro plays once per browser; after that (or off the home page) it
@@ -302,6 +301,18 @@ export function Butterfly() {
       // perch position follows its target on a soft spring, like a real landing
       const spring = { x: vw * 0.85, y: vh * 0.2, vx: 0, vy: 0, init: false };
       const startle = { until: 0, ox: 0, oy: 0 };
+      /* perch targets are expensive to measure, so they are re-measured only
+         when scrolling/resizing settles, not every animation frame. */
+      const perchCache = { list: [] as HTMLElement[], rects: [] as DOMRect[], measured: 0 };
+      const refreshPerches = () => {
+        perchCache.list = Array.from(document.querySelectorAll<HTMLElement>("[data-section]"));
+        perchCache.rects = perchCache.list.map((el) => {
+          const a = el.querySelector<HTMLElement>("[data-perch]");
+          return a ? a.getBoundingClientRect() : el.getBoundingClientRect();
+        });
+        perchCache.measured = performance.now();
+      };
+      let nextPerchRefresh = 0;
       // errands it runs on its own while nobody needs it
       const visit: { el: HTMLElement | null; greeted: boolean; until: number } = { el: null, greeted: false, until: 0 };
       const endVisit = () => {
@@ -362,9 +373,18 @@ export function Butterfly() {
         /* ---- where it wants to perch: beside the section being read ---- */
         const span = perchSpan(vw, vh);
         const pad = Math.max(20, vw * 0.04);
-        const list = sections();
-        const idx = Math.max(0, activeIndex(list));
-        const liveIdx = m > 0.5 ? activeIndex(list) : -1;
+        const now2 = performance.now();
+        // never force layout while the visitor is scrolling; measure once it settles,
+        // and only top up the cache occasionally while idle
+        if (!scrolling && now2 > nextPerchRefresh) {
+          nextPerchRefresh = now2 + 1000;
+          refreshPerches();
+        }
+        const list = perchCache.list;
+        const rects = perchCache.rects;
+        const vh45 = vh * 0.45;
+        const idx = Math.max(0, rects.findLastIndex((r) => r.top <= vh45));
+        const liveIdx = m > 0.5 ? rects.findLastIndex((r) => r.top <= vh45) : -1;
         if (liveIdx !== lastSec) {
           lastSec = liveIdx;
           setActiveSec(liveIdx);
@@ -373,8 +393,7 @@ export function Butterfly() {
         // keep it clear of the top edge so its menu has room above and below
         const minY = Math.max(pad, vw < 768 ? 24 : 72) + span * 0.5;
         let py = minY;
-        const anchor = list[idx]?.querySelector<HTMLElement>("[data-perch]");
-        const ar = anchor?.getBoundingClientRect();
+        const ar = rects[idx];
         if (ar && ar.width > 0) {
           px = ar.left + ar.width / 2;
           py = clamp(ar.top + ar.height / 2, minY, vh * 0.42);
@@ -746,6 +765,7 @@ export function Butterfly() {
 
       cleanup = () => {
         window.removeEventListener("resize", onResize);
+        window.removeEventListener("scroll", onScroll);
         window.removeEventListener("pointermove", onPointer);
         window.removeEventListener("pointerdown", onPointer);
         document.removeEventListener("pointerleave", onLeave);

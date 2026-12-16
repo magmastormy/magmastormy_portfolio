@@ -482,8 +482,9 @@ export function Pond({ className }: { className?: string }) {
         // still water costs nothing: once the last ripple has died out, stop drawing
         if (now - wokeAt > 7000) return;
 
-        // words can reflow (fonts loading, reveal animations): re-measure now and then
-        if (now > nextMeasure) {
+        // words can reflow (fonts loading, reveal animations): re-measure now and then,
+        // but only while the pond is actually disturbed — still water measures nothing
+        if (now > nextMeasure && pending) {
           measurePads();
           nextMeasure = now + 400;
         }

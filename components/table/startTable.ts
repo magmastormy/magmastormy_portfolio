@@ -178,6 +178,9 @@ export function startTable(host: HTMLElement): () => void {
   const p: any = { ...home(), vx: 0, vy: 0, vs: 0, air: 0, ph: 0 };
   let water: any;
   let target: any = null, backAt = 0, lastT = performance.now();
+  const base: Record<string, { l: number; t: number; w: number; h: number }> = {};
+  const captureBase = () => { for (const id of Object.keys(perch)) { const o = document.getElementById(id); if (o) base[id] = { l: o.offsetLeft, t: o.offsetTop, w: o.offsetWidth, h: o.offsetHeight }; } };
+  captureBase();
   const tagFor: any = { "o-about": "t-about", "o-work": "t-work", "o-road": "t-road", "o-hello": "t-hello", "o-cv": "t-cv", "o-bowl": "t-bowl" };
   Object.keys(perch).forEach((id) => {
     const o = document.getElementById(id);
@@ -194,7 +197,7 @@ export function startTable(host: HTMLElement): () => void {
     const scared = water && water.phase !== "still" && water.phase !== "pool";
     if (scared) { const a = now / 620; g = { x: W / 2 + Math.cos(a) * 250, y: H * .4 + Math.sin(a * 1.7) * 120, s: 1.12, r: 0 }; }
     else if (water?.phase === "pool" && !target) { const a = now / 2100; g = { x: W / 2 + Math.sin(a) * 120, y: H * .455 - 190 + Math.cos(a * 1.4) * 40, s: .82, r: 0 }; }
-    if (target && !scared) { const o = document.getElementById(target), q = perch[target]; g = { x: o.offsetLeft + parseFloat(o.style.getPropertyValue("--dx") || "0") + o.offsetWidth * q.x, y: o.offsetTop + parseFloat(o.style.getPropertyValue("--dy") || "0") + o.offsetHeight * q.y, s: q.s, r: q.r }; }
+    if (target && !scared) { const b = base[target], q = perch[target]; const o = document.getElementById(target); const dx = parseFloat(o?.style.getPropertyValue("--dx") || "0") || 0, dy = parseFloat(o?.style.getPropertyValue("--dy") || "0") || 0; g = b ? { x: b.l + dx + b.w * q.x, y: b.t + dy + b.h * q.y, s: q.s, r: q.r } : g; }
     if (flyers.length) flyOn(now, dt);
     const dist = Math.hypot(g.x - p.x, g.y - p.y);
     const wob = Math.min(1, dist / 160), wx = Math.sin(now / 170) * 46 * wob, wy = Math.cos(now / 230) * 60 * wob - dist * .12;
@@ -323,7 +326,7 @@ export function startTable(host: HTMLElement): () => void {
     if (pool) water.quietly(); if (!pool && e.target.closest(".obj")) return; const [x, y] = at(e); water.drop(x, y, pool ? 13 : 8, pool ? .24 : .12);
   });
 
-  addEventListener("resize", () => { fit(); sizeDoodle(); cloneForLens(); water?.resize(); });
+  addEventListener("resize", () => { fit(); sizeDoodle(); cloneForLens(); water?.resize(); captureBase(); });
   // The magnifier's cloned desk is built only when someone reaches for it.
   // typing "hire" anywhere (see EasterEggs) opens the letter
   addEventListener("hire", () => open("hello", $("#o-hello")));
