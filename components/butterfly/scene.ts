@@ -156,7 +156,10 @@ export class ButterflyScene {
     this.disposables.push(this.paperMat, this.paper.geometry);
 
     /* ---- wings ---- */
-    const geoL = new THREE.PlaneGeometry(600, 1200, 64, 128);
+    // The wing shader supplies the fine curvature. This denser-than-needed
+    // mesh was paying for invisible subdivisions on every colour and shadow
+    // pass; this keeps the silhouette smooth while making flight cheaper.
+    const geoL = new THREE.PlaneGeometry(600, 1200, 48, 96);
     geoL.translate(-300, 0, 0); // hinge on x = 0, wing extends to -600
     const geoR = geoL.clone(); // mirrored in the shader, so flip the winding
     const idx = geoR.index!;
@@ -188,6 +191,9 @@ export class ButterflyScene {
         sheenRoughness: 0.4,
         sheenColor: new THREE.Color(0xfff6ea),
         specularIntensity: 0.35,
+        iridescence: 0.1,
+        iridescenceIOR: 1.3,
+        iridescenceThicknessRange: [80, 240],
       });
       inject(mat, u, "wing-phys");
       const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5 });
@@ -254,7 +260,9 @@ export class ButterflyScene {
     this.rig.rotation.set(-f.pitch * deg, f.roll * deg, 0);
 
     // keep perspective consistent: big butterflies get their depth compressed
-    const depth = Math.min(1, Math.max(0.3, (this.dist * 0.38) / Math.max(size, 1)));
+    // Keep enough depth on the oversized landing butterfly for its banking and
+    // wing shadows to read as dimensional, rather than flattening into art.
+    const depth = Math.min(1.1, Math.max(0.42, (this.dist * 0.5) / Math.max(size, 1)));
     const setWing = (u: WingUniforms, angle: number, vel: number, twist: number) => {
       u.uAngle.value = angle * deg;
       // tips trail the root: the faster the stroke, the more the wing bends

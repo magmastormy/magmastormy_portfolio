@@ -63,7 +63,7 @@ export const markup = `<nav class="sr-only" aria-label="Pages">
       <div class="obj" id="o-road" role="button" tabindex="0" data-open="road" aria-label="The road so far: open the passport">
         <span class="pass-under"><em>boarding pass</em><b>WNZ</b><b>NKG</b><i></i></span>
         <span class="passport"><span class="pp-page"></span><span class="pp-cover">
-          <span class="pp-t">Passport</span>
+          <span class="pp-t">Passport</span><span class="passport-hint hand">open</span>
           <span class="pp-crest"></span>
           <span class="pp-n">magmastormy</span>
           <span class="pp-chip"></span>

@@ -116,13 +116,20 @@ export function makeWater({ under, over, size, bodies, deep, onPhase, hole }: an
     const q = Math.min(1, longest / Math.max(w, h)); // water is soft: keep it light
     under.width = over.width = Math.round(w * q); under.height = over.height = Math.round(h * q);
     SW = Math.max(16, Math.round(w * 0.3)); SH = Math.max(16, Math.round(h * 0.3)); A = target(); B = target(); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    const c = await deep(Math.min(1600, w), Math.round(Math.min(1600, w) * h / w)); if (dead) return; gl.bindTexture(gl.TEXTURE_2D, deepT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); wake();
+    // This is a background texture, not the simulated surface. Keeping it below
+    // the display resolution avoids a large canvas allocation competing with the
+    // intro while preserving the soft, underwater detail.
+    const deepWidth = Math.min(1280, w);
+    const c = await deep(deepWidth, Math.round(deepWidth * h / w)); if (dead) return; gl.bindTexture(gl.TEXTURE_2D, deepT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); wake();
   }
 
   /* ---- the story ---- */
   let phase: string = "still", t0 = 0, C = [0, 0], R = 0, D = 1, wall = 0, swirl = 0, pull = 0, quiet = 0;
   const swells: any[] = [], drops: any[] = [], later: any[] = [];
-  const drop = (x, y, r, w) => { drops.push([x, y, r, w]); wake(); };
+  // Pointer movement can generate ripples much faster than a frame can consume
+  // them. Keep the newest disturbances so the surface follows the hand instead
+  // of working through an ever-growing backlog.
+  const drop = (x, y, r, w) => { if (drops.length >= 16) drops.shift(); drops.push([x, y, r, w]); wake(); };
   const set = (p) => { phase = p; t0 = performance.now(); onPhase(p, { x: C[0], y: C[1] }); };
   const far = (x, y) => Math.hypot(Math.max(x, PW - x), Math.max(y, PH - y));
 
@@ -134,7 +141,8 @@ export function makeWater({ under, over, size, bodies, deep, onPhase, hole }: an
     if (phase !== "still") return drop(x, y, 18, 0.5);
     if (still) return;
     C = [x, y]; D = far(x, y); drop(x, y, 10, 0.3);
-    const now = performance.now(); later.push([now + 420, () => drop(x, y, 14, 0.6)], [now + 820, () => drop(x, y, 20, 1)], [now + 1150, () => drop(x, y, 28, 1.5)]);
+    // Double-tap should feel like a decisive action, not a long loading beat.
+    const now = performance.now(); later.push([now + 220, () => drop(x, y, 14, 0.6)], [now + 440, () => drop(x, y, 20, 1)], [now + 660, () => drop(x, y, 28, 1.5)]);
     set("swell");
   }
   /** one huge ripple, all the way to the edges, without flooding anything */
@@ -142,7 +150,7 @@ export function makeWater({ under, over, size, bodies, deep, onPhase, hole }: an
     if (still || phase !== "still" || swells.length > 1) return drop(x, y, 26, 1.1);
     const d = far(x, y);
     drop(x, y, 30, 1.6);
-    [[0, 0.34], [120, 0.2], [235, 0.12], [340, 0.07]].forEach(([lag, amp]) => swells.push({ x, y, R: 8 - lag, amp, v: 820, d }));
+    [[0, 0.34], [105, 0.2], [205, 0.12], [300, 0.07]].forEach(([lag, amp]) => swells.push({ x, y, R: 8 - lag, amp, v: 920, d }));
     wake();
   }
   function drain() { if (phase === "pool") { swells.length = 0; C = hole(); D = far(C[0], C[1]); set("drain"); wake(); } }
@@ -152,9 +160,9 @@ export function makeWater({ under, over, size, bodies, deep, onPhase, hole }: an
     const t = (now - t0) / 1000;
     for (const s of swells) { if (s.v) { s.R += s.v * dt; s.amp = Math.max(0, s.amp0 ??= s.amp) && s.amp0 * Math.min(1, Math.max(0, 1.25 - s.R / s.d)); } }
     for (let i = swells.length; i--; ) if (swells[i].v && swells[i].R > swells[i].d + 160) swells.splice(i, 1);
-    if (phase === "swell" && t > 1.45) { swells.length = 0; swells.push({ lag: 0, amp: 1 }, { lag: 270, amp: 0.8 }, { lag: 600, amp: 0.6 }); for (const s of swells) { s.x = C[0]; s.y = C[1]; s.R = 0; s.d = D; } set("rush"); }
+    if (phase === "swell" && t > 0.9) { swells.length = 0; swells.push({ lag: 0, amp: 1 }, { lag: 230, amp: 0.8 }, { lag: 500, amp: 0.6 }); for (const s of swells) { s.x = C[0]; s.y = C[1]; s.R = 0; s.d = D; } set("rush"); }
     if (phase === "rush") {
-      const k = Math.min(1, t / 2.5); R = (D + 760) * (0.18 * k + 0.82 * k ** 1.9); wall = Math.min(1, t * 3) * (1 - Math.max(0, (k - 0.85) / 0.15));
+      const k = Math.min(1, t / 1.7); R = (D + 760) * (0.18 * k + 0.82 * k ** 1.9); wall = Math.min(1, t * 3.8) * (1 - Math.max(0, (k - 0.85) / 0.15));
       for (const s of swells) s.R = Math.max(0, R - s.lag);
       if (Math.random() < 0.25) drop(Math.random() * PW, Math.random() * PH, 18, 0.3);
       if (k >= 1) { swells.length = 0; wall = 0; quiet = now; set("pool"); }
@@ -162,7 +170,7 @@ export function makeWater({ under, over, size, bodies, deep, onPhase, hole }: an
     if (phase === "pool") { R = D + 760; if (Math.random() < Math.max(0.004, 0.09 - t * 0.03)) drop(Math.random() * PW, Math.random() * PH, 16, 0.22); if (now - quiet > 15000) drain(); }
     if (phase === "drain") {
 // it spins up at once; the level drops while it turns, faster and faster
-      const k = Math.min(1, t / 2), e = Math.max(0, (k - 0.22) / 0.78); R = (D + 60) * (1 - e ** 1.7); wall = 0.2; pull = Math.min(1, k * 6); swirl = -(1.2 * k + 6.5 * k * k);
+      const k = Math.min(1, t / 1.35), e = Math.max(0, (k - 0.16) / 0.84); R = (D + 60) * (1 - e ** 1.7); wall = 0.2; pull = Math.min(1, k * 7); swirl = -(1.4 * k + 7.2 * k * k);
       if (k >= 1) { R = 0; wall = swirl = pull = 0; set("still"); }
     }
   }

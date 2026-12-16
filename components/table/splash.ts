@@ -36,9 +36,11 @@ function heroPose(vw: number, vh: number): Pose {
 }
 
 /* seconds */
-const FLY = 3.2;
-const BEAT = 0.4;
-const SHRINK = 1.2;
+// This is an arrival, not a loading screen. Keep the butterfly moment, but
+// get visitors to the desk and their name quickly.
+const FLY = 1.45;
+const BEAT = 0.15;
+const SHRINK = 0.72;
 
 export function runSplash(
   host: HTMLElement,
@@ -64,10 +66,11 @@ export function runSplash(
   doc.style.overflow = "hidden";
   doc.style.setProperty("--water-z", "101"); // the ripples show above the cover while it is up
 
-  // everything the table needs before it can be shown; never wait for ever
+  // Only the objects visible at first landing gate the reveal. The rest of the
+  // desk can continue decoding behind the cover instead of holding the page up.
   let loaded = false;
-  const pictures = Array.from(host.querySelectorAll<HTMLImageElement>("#things img")).map((i) => i.decode().catch(() => {}));
-  void Promise.race([Promise.all([document.fonts.ready, ...pictures]), wait(8000)]).then(() => (loaded = true));
+  const pictures = Array.from(host.querySelectorAll<HTMLImageElement>("#o-about img, #o-work img, #o-hello img")).map((i) => i.decode().catch(() => {}));
+  void Promise.race([Promise.all([document.fonts.ready, ...pictures]), wait(1800)]).then(() => (loaded = true));
 
   const release = () => {
     doc.style.overflow = "";
@@ -169,8 +172,10 @@ export function runSplash(
         y: at.y - f * px * 0.00004 * bob,
         s: at.s,
         rot: at.r + f * 3 * Math.sin(t * PI2 * 0.23 + 0.8),
-        pitch: f * (6 + bob * 0.004),
-        roll: f * 5 * Math.sin(t * PI2 * 0.23 + 0.3),
+        // A little more banking makes the real depth legible without turning
+        // the quiet resting pose into a spectacle.
+        pitch: f * (9 + bob * 0.005),
+        roll: f * 8 * Math.sin(t * PI2 * 0.23 + 0.3),
         fore: aF,
         hind: aH,
         foreVel: velF,
@@ -252,8 +257,8 @@ export function runSplash(
         y,
         s,
         rot: heading + f * 3 * Math.sin(t * PI2 * 0.23 + 0.8),
-        pitch: f * (6 + bob * 0.004),
-        roll: f * 5 * Math.sin(t * PI2 * 0.23 + 0.3),
+        pitch: f * (9 + bob * 0.005),
+        roll: f * 8 * Math.sin(t * PI2 * 0.23 + 0.3),
         fore: aF,
         hind: aH,
         foreVel: velF,

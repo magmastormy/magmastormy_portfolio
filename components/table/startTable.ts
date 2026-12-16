@@ -2,7 +2,6 @@
 import { about, contact, education, experience, featured, site, specimens, story } from "@/app/content";
 import { followSystem, isDark, setTheme } from "@/lib/theme";
 import { runSplash } from "./splash";
-import { makeWater } from "./water";
 
 /** Where "Maridali Studio" links to. Paste the address between the quotes and it becomes a link. */
 const STUDIO_URL = "";
@@ -52,17 +51,27 @@ export function startTable(host: HTMLElement): () => void {
     strategy: `<div class="art vote"><svg viewBox="0 0 640 400"><rect width="640" height="400" fill="#17261f"/>${votes}<circle cx="320" cy="330" r="30" fill="#c9e265"/><text x="320" y="335" text-anchor="middle" font-family="Inter" font-size="14" font-weight="600" fill="#17261f">trade</text></svg></div>`,
     gates: `<div class="art gates"></div>`,
   };
-  const stamp = (kind, city, sub, color, css) => kind === "round"
-    ? `<svg viewBox="0 0 160 160" width="168" style="${css}"><g fill="none" stroke="${color}" stroke-width="4"><circle cx="80" cy="80" r="72"/><circle cx="80" cy="80" r="50" stroke-width="2"/></g><path id="a${city}" d="M24 80a56 56 0 0 1 112 0" fill="none"/><text font-family="Inter" font-weight="600" font-size="15" letter-spacing="3" fill="${color}"><textPath href="#a${city}" startOffset="50%" text-anchor="middle">${city}</textPath></text><text x="80" y="88" text-anchor="middle" font-family="Inter" font-weight="700" font-size="21" fill="${color}">${sub}</text></svg>`
-    : kind === "rect"
-    ? `<svg viewBox="0 0 210 110" width="216" style="${css}"><rect x="4" y="4" width="202" height="102" rx="10" fill="none" stroke="${color}" stroke-width="4"/><path d="M4 36h202" stroke="${color}" stroke-width="2"/><text x="105" y="27" text-anchor="middle" font-family="Inter" font-weight="600" font-size="14" letter-spacing="4" fill="${color}">ARRIVED</text><text x="105" y="70" text-anchor="middle" font-family="Inter" font-weight="700" font-size="25" fill="${color}">${city}</text><text x="105" y="94" text-anchor="middle" font-family="Inter" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`
-    : `<svg viewBox="0 0 180 156" width="176" style="${css}"><path d="M46 6h88l42 72-42 72H46L4 78z" fill="none" stroke="${color}" stroke-width="4"/><text x="90" y="76" text-anchor="middle" font-family="Inter" font-weight="700" font-size="21" fill="${color}">${city}</text><text x="90" y="102" text-anchor="middle" font-family="Inter" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`;
+  const stampStories: Record<string, { title: string; body: string }> = {
+    chinhoyi: { title: "Chinhoyi, Zimbabwe", body: "The first mark in the passport: where this route began, before the work had a name or a map." },
+    alberton: { title: "Alberton, South Africa", body: "A South African stop in the record—one of the places that widened the route before the move to China." },
+    wenzhou: { title: "Wenzhou, 2021–2025", body: "Computer science became a practice here: four years of learning how to turn an idea into something that can run." },
+    nanjing: { title: "Nanjing, 2025–now", body: "The current stamp: an AI master’s at NJUPT, alongside building Maridali Studio and the work in this portfolio." },
+  };
+  const stampNote = (key: string) => `<p class="stamp-note-k">${stampStories[key].title}</p><p>${stampStories[key].body}</p>`;
+  const stamp = (key, kind, city, sub, color, css) => {
+    const svg = kind === "round"
+      ? `<svg viewBox="0 0 160 160" width="168" aria-hidden="true"><g fill="none" stroke="${color}" stroke-width="4"><circle cx="80" cy="80" r="72"/><circle cx="80" cy="80" r="50" stroke-width="2"/></g><path id="a${city}" d="M24 80a56 56 0 0 1 112 0" fill="none"/><text font-family="Inter" font-weight="600" font-size="15" letter-spacing="3" fill="${color}"><textPath href="#a${city}" startOffset="50%" text-anchor="middle">${city}</textPath></text><text x="80" y="88" text-anchor="middle" font-family="Inter" font-weight="700" font-size="21" fill="${color}">${sub}</text></svg>`
+      : kind === "rect"
+      ? `<svg viewBox="0 0 210 110" width="216" aria-hidden="true"><rect x="4" y="4" width="202" height="102" rx="10" fill="none" stroke="${color}" stroke-width="4"/><path d="M4 36h202" stroke="${color}" stroke-width="2"/><text x="105" y="27" text-anchor="middle" font-family="Inter" font-weight="600" font-size="14" letter-spacing="4" fill="${color}">ARRIVED</text><text x="105" y="70" text-anchor="middle" font-family="Inter" font-weight="700" font-size="25" fill="${color}">${city}</text><text x="105" y="94" text-anchor="middle" font-family="Inter" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`
+      : `<svg viewBox="0 0 180 156" width="176" aria-hidden="true"><path d="M46 6h88l42 72-42 72H46L4 78z" fill="none" stroke="${color}" stroke-width="4"/><text x="90" y="76" text-anchor="middle" font-family="Inter" font-weight="700" font-size="21" fill="${color}">${city}</text><text x="90" y="102" text-anchor="middle" font-family="Inter" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`;
+    return `<button type="button" class="stamp" data-stamp="${key}" aria-label="Read the note for ${city}" aria-pressed="${key === "chinhoyi"}" style="${css}">${svg}</button>`;
+  };
 
   const road = [education[0], ...experience.slice(0, 3), ...experience.filter((x) => x.title === "Sales intern"), ...education.slice(1)];
   const panels: any = {
     work: (i = 0) => { const w = work[i]; return `<div class="work"><div class="print"><img src="/table/sp-${w.id}.webp" alt=""/>${art[w.id]}</div><div><h2>${w.title}</h2><p class="latin">${w.latin}</p><p class="lead">${w.lead}</p><ul>${w.notes.map((n) => `<li>${n}</li>`).join("")}</ul><p class="st">${w.st}</p>${w.href ? `<a class="go" href="${w.href}" target="_blank" rel="noreferrer">${w.go}</a>` : ""}</div></div><div class="row">${work.map((x, j) => `<button data-work="${j}" class="${j === i ? "on" : ""}"><img src="/table/sp-${x.id}.webp" alt=""/>${x.title}</button>`).join("")}</div><a class="all" href="/projects">See all ${specimens.length} projects</a>`; },
     about: () => `<div class="spread paper-ink"><div class="page l"><div class="bigphoto"><span class="tape"></span><span class="ph"></span></div><p class="hand" style="margin-top:30px;rotate:-1.5deg">I’m from Chinhoyi.<br/>These days<br/>I’m in Nanjing.</p><img class="sk" src="/table/sketch.webp" alt=""/></div><div class="page r"><h2 style="margin-bottom:24px;font-size:34px">${story.heading}</h2>${about.body.map((t) => `<p class="body">${STUDIO_URL ? t.replace("Maridali Studio", `<a href="${STUDIO_URL}" target="_blank" rel="noreferrer">Maridali Studio</a>`) : t}</p>`).join("")}<dl><dt>Works in</dt><dd>Python, TypeScript, Rust, Java, C++</dd><dt>AI</dt><dd>PyTorch, vision transformers, LoRA, LLM APIs</dd><dt>Builds with</dt><dd>React, Next.js, Node, PostgreSQL, Docker</dd><dt>Speaks</dt><dd>English, and some Chinese</dd></dl><p class="body" style="margin-top:22px"><a href="/about">The full story</a></p></div><span class="spiral"></span></div>`,
-    road: () => `<div class="ppspread paper-ink"><div><h2 style="font-size:36px">The road so far</h2><ol>${road.map((x) => `<li><span>${x.years}</span><div><b>${x.title}</b><span>${x.where.split(" · ")[0]}</span></div></li>`).join("")}</ol><p style="margin-top:20px;font-size:14px"><a class="more" href="/about#experience">All of it, in detail</a></p></div><div class="stamps" style="min-height:560px">${stamp("hex", "CHINHOYI", "Zimbabwe", "#2c7a55", "left:8%;top:7%;rotate:-12deg")}${stamp("round", "ALBERTON", "S.A.", "#8a3fa0", "right:8%;top:20%;rotate:14deg")}${stamp("rect", "WENZHOU", "2021", "#23489c", "left:13%;top:47%;rotate:-5deg")}${stamp("round", "NANJING", "2025", "#c5372c", "right:13%;top:61%;rotate:-18deg")}</div></div>`,
+    road: () => `<div class="ppspread paper-ink"><div><h2 style="font-size:36px">The road so far</h2><ol>${road.map((x) => `<li><span>${x.years}</span><div><b>${x.title}</b><span>${x.where.split(" · ")[0]}</span></div></li>`).join("")}</ol><p style="margin-top:20px;font-size:14px"><a class="more" href="/about#experience">All of it, in detail</a></p></div><div class="stamps" style="min-height:560px">${stamp("chinhoyi", "hex", "CHINHOYI", "Zimbabwe", "#2c7a55", "left:8%;top:7%;rotate:-12deg")}${stamp("alberton", "round", "ALBERTON", "S.A.", "#8a3fa0", "right:8%;top:20%;rotate:14deg")}${stamp("wenzhou", "rect", "WENZHOU", "2021", "#23489c", "left:13%;top:47%;rotate:-5deg")}${stamp("nanjing", "round", "NANJING", "2025", "#c5372c", "right:13%;top:61%;rotate:-18deg")}<aside class="stamp-note" data-stamp-note aria-live="polite">${stampNote("chinhoyi")}</aside></div></div>`,
     hello: () => `<div class="letter paper-ink"><h2>${contact.heading}</h2><p class="hand">${contact.note}</p><a class="mail" href="mailto:${contact.email}">${contact.email}</a><p style="color:var(--soft);margin-bottom:22px">${site.lookingFor}</p><nav>${contact.links.map((l) => `<a href="${l.href}">${l.label}</a>`).join("")}</nav><p class="sig">${site.name}</p></div>`,
   };
 
@@ -77,7 +86,7 @@ export function startTable(host: HTMLElement): () => void {
     veil.hidden = false; root.classList.add("away"); if (from) $("#back").focus({ preventScroll: true });
   }
   function close() { veil.hidden = true; root.classList.remove("away"); opener?.focus?.({ preventScroll: true }); }
-  veil.addEventListener("click", (e: any) => { const b = e.target.closest("[data-work]"); if (b) return open("work", null, +b.dataset.work); if (e.target === veil || e.target.closest("#back")) close(); });
+  veil.addEventListener("click", (e: any) => { const stamp = e.target.closest("[data-stamp]"); if (stamp) { sheet.querySelector("[data-stamp-note]").innerHTML = stampNote(stamp.dataset.stamp); sheet.querySelectorAll("[data-stamp]").forEach((item: any) => item.setAttribute("aria-pressed", String(item === stamp))); return; } const b = e.target.closest("[data-work]"); if (b) return open("work", null, +b.dataset.work); if (e.target === veil || e.target.closest("#back")) close(); });
   addEventListener("keydown", (e: any) => {
     if (e.key === "Escape") close();
     if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.open && e.target.tagName !== "BUTTON") { e.preventDefault(); open(e.target.dataset.open, e.target); }
@@ -98,24 +107,26 @@ export function startTable(host: HTMLElement): () => void {
   const phone = () => docEl.clientWidth <= 560;
   $$(".obj").forEach((o) => {
     let st: any = null, dx = 0, dy = 0, moved = false;
-    o.addEventListener("pointerdown", (e: any) => { if (e.button || o.id === "o-bowl" || o.id === "o-lamp" || (phone() && o.id !== "o-loupe")) return; moved = false; st = { x: e.clientX, y: e.clientY, dx, dy }; o.setPointerCapture(e.pointerId); });
+    o.addEventListener("pointerdown", (e: any) => { if (e.button || o.id === "o-bowl" || o.id === "o-lamp" || (phone() && o.id !== "o-loupe")) return; if (o.id === "o-loupe" && !lensMounted) cloneForLens(); moved = false; st = { x: e.clientX, y: e.clientY, dx, dy }; o.setPointerCapture(e.pointerId); });
     o.addEventListener("pointermove", (e: any) => {
       if (!st) return; const mx = e.clientX - st.x, my = e.clientY - st.y; if (!moved && Math.hypot(mx, my) < 6) return;
       moved = true; o.classList.add("drag"); dx = st.dx + mx / K; dy = st.dy + my / K;
       o.style.setProperty("--dx", dx + "px"); o.style.setProperty("--dy", dy + "px"); if (o.id === "o-loupe") lens(); if (o.id === "o-pencil") scribble();
     });
-    const up = () => { st = null; pen = null; o.classList.remove("drag"); if (moved && o.id !== "o-loupe") cloneForLens(); };
+    const up = () => { st = null; pen = null; o.classList.remove("drag"); if (moved && o.id !== "o-loupe" && lensMounted) cloneForLens(); };
     o.addEventListener("pointerup", up); o.addEventListener("pointercancel", up);
     o.addEventListener("click", (e: any) => { if (moved) { e.preventDefault(); moved = false; return; } if (o.dataset.open) open(o.dataset.open, o, 0); });
     if (phone() && o.id !== "o-loupe" && o.id !== "o-bowl") o.style.touchAction = "auto";
   });
-  $("#o-lamp").addEventListener("click", () => { setTheme(!isDark()); cloneForLens(); });
+  $("#o-lamp").addEventListener("click", () => { setTheme(!isDark()); if (lensMounted) cloneForLens(); });
   const unfollow = followSystem();
 
   /* ------------------------------------------------------------- the loupe really magnifies */
   const ZOOM = 2.1;
   const bf0 = () => $("#bf");
+  let lensMounted = false;
   function cloneForLens() {
+    lensMounted = true;
     const c = $("#things").cloneNode(true); c.removeAttribute("id"); c.style.cssText = "position:absolute;inset:0;pointer-events:none";
     $$("canvas", c).forEach((n) => { const i = new Image(); i.src = $("#o-bowl canvas").toDataURL(); i.style.cssText = "width:100%;height:100%;border-radius:50%;display:block"; n.replaceWith(i); });
     $$("a,button,[tabindex]", c).forEach((n) => n.setAttribute("tabindex", "-1"));
@@ -157,7 +168,7 @@ export function startTable(host: HTMLElement): () => void {
     };
     const poke = (e: any, f: number) => { const r = cv.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * M | 0, py = ((e.clientY - r.top) / r.height) * M | 0; for (let y = -4; y <= 4; y++) for (let i = -4; i <= 4; i++) { const k = (py + y) * M + px + i; if (inside[k]) A[k] -= f * Math.max(0, 1 - Math.hypot(i, y) / 4.5); } if (!run) { run = true; requestAnimationFrame(step); } };
     cv.addEventListener("pointermove", (e: any) => poke(e, .9)); cv.addEventListener("pointerdown", (e: any) => poke(e, 5));
-    draw(); cloneForLens();
+    draw();
   })();
 
   /* ------------------------------------------------------------- the butterfly goes to whatever you point at */
@@ -193,10 +204,14 @@ export function startTable(host: HTMLElement): () => void {
     p.ph += dt * (1.5 + p.air * 30);
     const lean = clamp(p.vx / 24, -34, 34); p.r += ((p.air > .15 ? lean : g.r) - p.r) * (1 - Math.exp(-dt * 5));
     const rest = 8 + 13 * (.5 + .5 * Math.sin(now / 1150)), beat = 34 + 34 * Math.sin(p.ph), a = rest * (1 - p.air) + beat * p.air;
-    bf.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.s}) rotate(${p.r}deg)`;
-    wl.style.transform = `rotateY(${a}deg)`; wr.style.transform = `scaleX(-1) rotateY(${a}deg)`;
-    const lift = 10 + p.air * 60 / Math.max(.3, p.s); shd.style.transform = `rotate(${-p.r}deg) translate(${-lift * .8}px,${lift}px) rotate(${p.r}deg) scale(${Math.cos(a * Math.PI / 180) * .3 + .7},1)`; shd.style.opacity = .36 - p.air * .18;
-    const tw = $(".bf-twin"); if (tw && !(water && water.phase !== "still")) { tw.style.transform = bf.style.transform; $(".wl", tw).style.transform = wl.style.transform; $(".wr", tw).style.transform = wr.style.transform; $(".bf-sh", tw).style.cssText = shd.style.cssText; }
+    // The WebGL butterfly takes over after landing. Keep this physics loop as
+    // its source of truth, but stop writing invisible fallback DOM each frame.
+    if (!root.classList.contains("real")) {
+      bf.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.s}) rotate(${p.r}deg)`;
+      wl.style.transform = `rotateY(${a}deg)`; wr.style.transform = `scaleX(-1) rotateY(${a}deg)`;
+      const lift = 10 + p.air * 60 / Math.max(.3, p.s); shd.style.transform = `rotate(${-p.r}deg) translate(${-lift * .8}px,${lift}px) rotate(${p.r}deg) scale(${Math.cos(a * Math.PI / 180) * .3 + .7},1)`; shd.style.opacity = .36 - p.air * .18;
+      if (lensMounted) { const tw = $(".bf-twin"); if (tw && !(water && water.phase !== "still")) { tw.style.transform = bf.style.transform; $(".wl", tw).style.transform = wl.style.transform; $(".wr", tw).style.transform = wr.style.transform; $(".bf-sh", tw).style.cssText = shd.style.cssText; } }
+    }
   }
   if (still) { const h = home(); bf.style.transform = `translate(${h.x}px,${h.y}px) scale(${h.s}) rotate(${h.r}deg)`; wr.style.transform = "scaleX(-1)"; } else requestAnimationFrame(frame);
 
@@ -256,18 +271,33 @@ export function startTable(host: HTMLElement): () => void {
   let shake = 0;
   function quake() { const st = $("#stage"); if (shake < .3) { st.style.transform = ""; return; } st.style.transform = `scale(1.025) translate(${(Math.random() - .5) * shake}px,${(Math.random() - .5) * shake}px)`; shake *= .955; requestAnimationFrame(quake); }
   const drainBtn = $("#drain");
-  water = makeWater({
-    under: $("#water"), over: $("#foam"), deep: paintDeep, bodies: tossBodies,
-    hole: () => [docW() / 2, phone() ? scrollY + innerHeight * .5 : H * K * .5],
-    size: () => ({ w: W * K, h: Math.min(H * K, 2600) }),
-    onPhase(p: string) {
-      if (p === "swell") { locate(); root.classList.add("afloat"); $("#t-water b").textContent = "uh oh"; setTimeout(() => { shake = 5; quake(); }, 700); }
-      if (p === "rush") { shake = 20; quake(); doodle.style.opacity = 0; setTimeout(() => { dctx.clearRect(0, 0, W, H); }, 2500); setTimeout(escape, 500); }
-      if (p === "pool") { drainBtn.hidden = false; $("#t-water b").textContent = "do it again"; }
-      if (p === "drain") drainBtn.hidden = true;
-      if (p === "still") { moving = true; doodle.style.opacity = 1; $("#t-water b").textContent = "tap the water"; cloneForLens(); }
-    },
-  });
+  // WebGL water is the heaviest part of the desk. Let the butterfly land and
+  // the name appear first; then load the pool in the background. It is always
+  // ready before a visitor can naturally reach the water interaction, while
+  // removing its shaders and setup work from the critical bundle.
+  let waterLoading: Promise<void> | null = null;
+  const bootWater = () => {
+    if (water || waterLoading) return waterLoading;
+    waterLoading = import("./water").then(({ makeWater }) => {
+      if (dead) return;
+      water = makeWater({
+        under: $("#water"), over: $("#foam"), deep: paintDeep, bodies: tossBodies,
+        hole: () => [docW() / 2, phone() ? scrollY + innerHeight * .5 : H * K * .5],
+        size: () => ({ w: W * K, h: Math.min(H * K, 2600) }),
+        onPhase(p: string) {
+          if (p === "swell") { locate(); root.classList.add("afloat"); $("#t-water b").textContent = "uh oh"; setTimeout(() => { shake = 5; quake(); }, 700); }
+          if (p === "rush") { shake = 20; quake(); doodle.style.opacity = 0; setTimeout(() => { dctx.clearRect(0, 0, W, H); }, 1700); setTimeout(escape, 360); }
+          if (p === "pool") { drainBtn.hidden = false; $("#t-water b").textContent = "do it again"; }
+          if (p === "drain") drainBtn.hidden = true;
+          if (p === "still") { moving = true; doodle.style.opacity = 1; $("#t-water b").textContent = "tap the water"; cloneForLens(); }
+        },
+      });
+    }).catch((err) => {
+      waterLoading = null;
+      console.error("[water] could not start", err);
+    });
+    return waterLoading;
+  };
   drainBtn.addEventListener("click", () => water?.drain());
   addEventListener("keydown", (e: any) => { if (e.key === "Escape" && veil.hidden) water?.drain(); });
   const at = (e: any) => { const b = $("#stage").getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -276,7 +306,8 @@ export function startTable(host: HTMLElement): () => void {
   // one tap: a huge ripple right across the table. Two taps: the tsunami.
   let tap = { t: 0, x: 0, y: 0 };
   $("#scene").addEventListener("click", (e: any) => {
-    if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8 || e.target.closest(".obj") || !water) return;
+    if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8 || e.target.closest(".obj")) return;
+    if (!water) { void bootWater(); return; }
     const now = performance.now(), twice = now - tap.t < 420 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 60, [x, y] = at(e);
     tap = { t: twice ? 0 : now, x: e.clientX, y: e.clientY };
     if (twice || water.phase === "pool") return water.strike(x, y);
@@ -293,8 +324,7 @@ export function startTable(host: HTMLElement): () => void {
   });
 
   addEventListener("resize", () => { fit(); sizeDoodle(); cloneForLens(); water?.resize(); });
-  cloneForLens();
-  document.fonts?.ready.then(() => !dead && cloneForLens());
+  // The magnifier's cloned desk is built only when someone reaches for it.
   // typing "hire" anywhere (see EasterEggs) opens the letter
   addEventListener("hire", () => open("hello", $("#o-hello")));
 
@@ -302,7 +332,7 @@ export function startTable(host: HTMLElement): () => void {
   const endSplash = runSplash(
     host,
     () => ({ x: p.x * K, y: p.y * K - window.scrollY, s: (p.s * K * 400) / 1200, r: p.r, air: p.air }),
-    (real) => { root.classList.remove("splashing"); root.classList.toggle("real", real); },
+    (real) => { root.classList.remove("splashing"); root.classList.toggle("real", real); void bootWater(); },
     // rings under every wingbeat, strongest while it is resting above the water
     (x, y, span, air) => { if (!water || water.phase === "rush" || water.phase === "drain") return; water.drop(x, y + window.scrollY, clamp(span * .075, 9, 30), air > .25 ? .2 + .22 * air : .5); },
   );

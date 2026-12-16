@@ -564,8 +564,8 @@ export function Butterfly() {
         pointer.x += (pointer.tx - pointer.x) * kp;
         pointer.y += (pointer.ty - pointer.y) * kp;
         const calm = reduce ? 0 : st.land * (1 - m);
-        const roll = f * 5 * Math.sin(t * PI2 * 0.23 + 0.3) + calm * pointer.x * 5;
-        const pitch = f * (6 + bob * 0.004) + calm * -pointer.y * 4;
+        const roll = f * 8 * Math.sin(t * PI2 * 0.23 + 0.3) + calm * pointer.x * 5;
+        const pitch = f * (9 + bob * 0.005) + calm * -pointer.y * 4;
 
         canvas.style.opacity = String(st.show);
         perchState.x = x;
