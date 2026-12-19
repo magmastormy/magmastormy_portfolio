@@ -78,6 +78,25 @@
 .rm-pin[aria-pressed="true"] .rm-name { font-style: italic; }
 .rm-pin:focus-visible .rm-hit { stroke: #1b3bff; stroke-width: 2; }
 
+/* small landmarks off the route: lens rings for photographs, a diamond for the club */
+.rm-stop { cursor: pointer; outline: none; }
+.rm-lens { fill: #f6f0e0; stroke: var(--c); stroke-width: 1.5; }
+.rm-dia { fill: #f6f0e0; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; }
+.rm-mini { stroke-width: 1; }
+.rm-mk { transform-box: fill-box; transform-origin: center; }
+.rm-mname { font: 600 11px var(--font-inter), system-ui, sans-serif; fill: #1b1917; opacity: 0; transition: opacity .2s; pointer-events: none; paint-order: stroke; stroke: #f6f0e0; stroke-width: 3.2px; stroke-linejoin: round; }
+.rm-mlead { fill: none; stroke: var(--c); stroke-opacity: .7; stroke-width: 1; stroke-dasharray: 2 2.5; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.rm-stop:hover .rm-mname, .rm-stop:focus-visible .rm-mname, .rm-stop[aria-pressed="true"] .rm-mname, .rm-stop:hover .rm-mlead, .rm-stop:focus-visible .rm-mlead, .rm-stop[aria-pressed="true"] .rm-mlead { opacity: 1; }
+.rm-stop:hover .rm-mini, .rm-stop:focus-visible .rm-mini, .rm-stop[aria-pressed="true"] .rm-mini { scale: 1.7; }
+.rm-stop:hover .rm-lens, .rm-stop:hover .rm-dia, .rm-stop[aria-pressed="true"] .rm-lens, .rm-stop[aria-pressed="true"] .rm-dia { stroke-width: 2.2; }
+.rm-stop:focus-visible .rm-hit { stroke: #1b3bff; stroke-width: 2; }
+@media (pointer: coarse), (max-width: 560px) { .rm-stop .rm-hit { r: 12px; } }
+.rm-legend text { font: italic 400 10.5px var(--font-inter), system-ui, sans-serif; fill: #6b645b; letter-spacing: .02em; }
+.rm-legend .rm-lens, .rm-legend .rm-dia { stroke-width: 1.3; }
+.rm.wait .rm-mk, .rm.wait .rm-legend { opacity: 0; }
+.rm.play .rm-mk { animation: rm-pop .5s calc(var(--b) + var(--i) * .1s) cubic-bezier(.2, 1.3, .4, 1) both; }
+.rm.play .rm-legend { animation: rm-fade 1.2s 3s ease both; }
+
 /* the route draws itself in; pins pop as it reaches them */
 .rm.wait .rm-seg, .rm.play .rm-seg { stroke-dasharray: 1; }
 .rm.wait .rm-seg { stroke-dashoffset: 1; }
@@ -106,12 +125,12 @@
 @media (prefers-reduced-motion: reduce) {
   .rm *, .ppspread .pp-stamp svg, .ppspread .pp-stamp::before, .ppspread.thud { animation: none !important; }
   .rm.wait .rm-seg { stroke-dashoffset: 0; }
-  .rm.wait .rm-pin, .rm.wait .rm-km, .rm.wait .rm-region, .rm.wait .rm-fill, .rm.wait .rm-bob { opacity: 1; }
+  .rm.wait .rm-pin, .rm.wait .rm-mk, .rm.wait .rm-legend, .rm.wait .rm-km, .rm.wait .rm-region, .rm.wait .rm-fill, .rm.wait .rm-bob { opacity: 1; }
   .rm-ring { opacity: 0; }
 }
 @media (scripting: none) {
   .rm.wait .rm-seg { stroke-dashoffset: 0; }
-  .rm.wait .rm-pin, .rm.wait .rm-km, .rm.wait .rm-region, .rm.wait .rm-fill, .rm.wait .rm-bob { opacity: 1; }
+  .rm.wait .rm-pin, .rm.wait .rm-mk, .rm.wait .rm-legend, .rm.wait .rm-km, .rm.wait .rm-region, .rm.wait .rm-fill, .rm.wait .rm-bob { opacity: 1; }
 }
 
 @media (max-width: 560px) {

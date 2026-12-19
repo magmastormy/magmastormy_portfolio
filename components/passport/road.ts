@@ -47,7 +47,10 @@ function blob(pts: [number, number][]) {
   return d + "Z";
 }
 
-export type PlaceKey = "chinhoyi" | "harare" | "alberton" | "wenzhou" | "nanjing";
+export type RouteKey = "chinhoyi" | "harare" | "alberton" | "wenzhou" | "nanjing";
+/** small landmarks off the route: the club in Lesotho, and the places I take photographs */
+export type StopKey = "lesotho" | "durban" | "capetown" | "chinaphotos";
+export type PlaceKey = RouteKey | StopKey;
 
 type Place = {
   title: string;
@@ -55,7 +58,7 @@ type Place = {
   city: string;
   sub: string;
   color: string;
-  stamp: "round" | "rect" | "hex";
+  stamp: "round" | "rect" | "hex" | "lens";
   ll: LL;
   box: Box;
   /** label position and the end of the leader line from the pin */
@@ -64,7 +67,7 @@ type Place = {
   at: number;
 };
 
-export const places: Record<PlaceKey, Place> = {
+export const places: Record<RouteKey, Place> = {
   chinhoyi: {
     title: "Chinhoyi, Zimbabwe",
     body: "The first mark in the passport: where this route began, before the work had a name or a map.",
@@ -81,7 +84,7 @@ export const places: Record<PlaceKey, Place> = {
     title: "Alberton, South Africa",
     body: "A South African stop in the record, one of the places that widened the route before the move to China.",
     city: "ALBERTON", sub: "S.A.", color: "#8a3fa0", stamp: "round",
-    ll: [28.12, -26.27], box: AF, label: { x: 182, y: 572, anchor: "end", lx: 190, ly: 560 }, at: 1.95,
+    ll: [28.12, -26.27], box: AF, label: { x: 192, y: 520, anchor: "end", lx: 198, ly: 527 }, at: 1.95,
   },
   wenzhou: {
     title: "Wenzhou, 2021–2025",
@@ -97,14 +100,65 @@ export const places: Record<PlaceKey, Place> = {
   },
 };
 
-export const placeKeys = Object.keys(places) as PlaceKey[];
-const xy = (k: PlaceKey) => at(places[k].box, places[k].ll);
+const routeKeys = Object.keys(places) as RouteKey[];
+const xy = (k: RouteKey) => at(places[k].box, places[k].ll);
+
+type Stop = {
+  title: string;
+  body: string;
+  city: string;
+  sub: string;
+  color: string;
+  stamp: "lens" | "hex";
+  glyph: "lens" | "diamond";
+  marks: { ll: LL; box: Box; name: string; side: "l" | "r"; lab?: { x: number; y: number } }[];
+  at: number;
+};
+
+export const stops: Record<StopKey, Stop> = {
+  lesotho: {
+    title: "Lesotho",
+    body: "Technology lead at CYCi, the Christian Youth Club. I lead the technology department and the team building its website, member hub and back office.",
+    city: "LESOTHO", sub: "CYCi", color: "#1f7a8c", stamp: "hex", glyph: "diamond", at: 2.4,
+    marks: [{ ll: [28.25, -29.55], box: AF, name: "Lesotho", side: "l" }],
+  },
+  durban: {
+    title: "Durban, South Africa",
+    body: "A camera stop: pictures I’ve taken here.",
+    city: "DURBAN", sub: "PHOTOS", color: "#9a6b2f", stamp: "lens", glyph: "lens", at: 2.6,
+    marks: [{ ll: [31.03, -29.86], box: AF, name: "Durban", side: "r" }],
+  },
+  capetown: {
+    title: "Cape Town, South Africa",
+    body: "Another camera stop: more pictures from along the road.",
+    city: "CAPE TOWN", sub: "PHOTOS", color: "#9a6b2f", stamp: "lens", glyph: "lens", at: 2.8,
+    marks: [{ ll: [18.42, -33.92], box: AF, name: "Cape Town", side: "l" }],
+  },
+  chinaphotos: {
+    title: "Five cities, one camera",
+    body: "Guangzhou, Beijing, Shanghai, Hangzhou and Zhengzhou: cities in China where I’ve taken photographs.",
+    city: "CHINA", sub: "5 CITIES", color: "#9a6b2f", stamp: "lens", glyph: "lens", at: 6.3,
+    marks: [
+      { ll: [113.26, 23.13], box: CN, name: "Guangzhou", side: "l" },
+      { ll: [116.4, 39.9], box: CN, name: "Beijing", side: "r" },
+      { ll: [121.47, 31.23], box: CN, name: "Shanghai", side: "r", lab: { x: 428, y: 177 } },
+      { ll: [120.15, 30.27], box: CN, name: "Hangzhou", side: "r", lab: { x: 428, y: 192 } },
+      { ll: [113.65, 34.75], box: CN, name: "Zhengzhou", side: "l" },
+    ],
+  },
+};
+const stopKeys = Object.keys(stops) as StopKey[];
+
+const card = (k: PlaceKey): { title: string; body: string; city: string; sub: string; color: string; stamp: "round" | "rect" | "hex" | "lens" } =>
+  k in places ? places[k as RouteKey] : stops[k as StopKey];
 
 /** a rubber stamp, drawn from numbers */
 export function stampSvg(k: PlaceKey) {
-  const { city, sub, color, stamp } = places[k];
+  const { city, sub, color, stamp } = card(k);
   if (stamp === "round")
     return `<svg viewBox="0 0 160 160" width="96" aria-hidden="true"><g fill="none" stroke="${color}" stroke-width="4"><circle cx="80" cy="80" r="72"/><circle cx="80" cy="80" r="50" stroke-width="2"/></g><path id="sa-${k}" d="M24 80a56 56 0 0 1 112 0" fill="none"/><text font-family="Inter,system-ui,sans-serif" font-weight="600" font-size="15" letter-spacing="3" fill="${color}"><textPath href="#sa-${k}" startOffset="50%" text-anchor="middle">${city}</textPath></text><text x="80" y="88" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="21" fill="${color}">${sub}</text></svg>`;
+  if (stamp === "lens")
+    return `<svg viewBox="0 0 160 160" width="96" aria-hidden="true"><g fill="none" stroke="${color}" stroke-width="4"><circle cx="80" cy="80" r="72"/><circle cx="80" cy="80" r="50" stroke-width="2"/></g><path id="sa-${k}" d="M24 80a56 56 0 0 1 112 0" fill="none"/><text font-family="Inter,system-ui,sans-serif" font-weight="600" font-size="15" letter-spacing="3" fill="${color}"><textPath href="#sa-${k}" startOffset="50%" text-anchor="middle">${city}</textPath></text><g transform="translate(80 78)" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"><rect x="-23" y="-14" width="46" height="31" rx="5"/><path d="M-9 -14l3-6h12l3 6"/><circle r="9"/><circle r="3" fill="${color}" stroke="none"/></g><text x="80" y="118" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="11" letter-spacing="2" fill="${color}">${sub}</text></svg>`;
   if (stamp === "rect")
     return `<svg viewBox="0 0 210 110" width="116" aria-hidden="true"><rect x="4" y="4" width="202" height="102" rx="10" fill="none" stroke="${color}" stroke-width="4"/><path d="M4 36h202" stroke="${color}" stroke-width="2"/><text x="105" y="27" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="600" font-size="14" letter-spacing="4" fill="${color}">ARRIVED</text><text x="105" y="70" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="25" fill="${color}">${city}</text><text x="105" y="94" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`;
   return `<svg viewBox="0 0 180 156" width="100" aria-hidden="true"><path d="M46 6h88l42 72-42 72H46L4 78z" fill="none" stroke="${color}" stroke-width="4"/><text x="90" y="76" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="21" fill="${color}">${city}</text><text x="90" y="102" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`;
@@ -112,7 +166,7 @@ export function stampSvg(k: PlaceKey) {
 
 /** the note under the list: the stamp for the chosen place and a line about it */
 export const noteHtml = (k: PlaceKey) =>
-  `<span class="pp-stamp" style="--c:${places[k].color}">${stampSvg(k)}</span><span class="pp-note-t"><span class="stamp-note-k">${places[k].title}</span><span>${places[k].body}</span></span>`;
+  `<span class="pp-stamp" style="--c:${card(k).color}">${stampSvg(k)}</span><span class="pp-note-t"><span class="stamp-note-k">${card(k).title}</span><span>${card(k).body}</span></span>`;
 
 /** the ledger on the left page: the degrees, then the two roles that shaped the route */
 export const roadRows = [
@@ -141,7 +195,7 @@ export function roadMapSvg(state: "play" | "wait", selected: PlaceKey = "chinhoy
     .map(([x, y], i) => `<path class="rm-bob" d="M${x} ${y}q4 -4.5 8 0t8 0t8 0" style="--b:${(1.6 + i * 0.35).toFixed(2)}s"/>`)
     .join("");
 
-  const pins = placeKeys
+  const pins = routeKeys
     .map((k) => {
       const p = places[k], [x, y] = xy(k), l = p.label;
       const here = k === "nanjing";
@@ -156,7 +210,25 @@ export function roadMapSvg(state: "play" | "wait", selected: PlaceKey = "chinhoy
     })
     .join("");
 
-  return `<svg class="rm ${state}" viewBox="0 0 500 600" role="group" aria-label="A map of the route from Chinhoyi, Zimbabwe, through Harare and Alberton, to Wenzhou and Nanjing in China">
+  // small landmarks: a diamond for the club in Lesotho, a lens ring for each place I take photographs
+  const stopPins = stopKeys
+    .map((k) => {
+      const st = stops[k];
+      const marks = st.marks
+        .map((m, i) => {
+          const [x, y] = at(m.box, m.ll), tx = m.lab ? m.lab.x : m.side === "r" ? x + 8 : x - 8, ty = m.lab ? m.lab.y : y + 3.6, anchor = m.lab || m.side === "r" ? "start" : "end";
+          const glyph =
+            st.glyph === "diamond"
+              ? `<path class="rm-dia" d="M${x.toFixed(1)} ${(y - 5.4).toFixed(1)}l5.4 5.4l-5.4 5.4l-5.4 -5.4z"/>`
+              : `<circle class="rm-lens" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.4"/>`;
+          return `<g class="rm-mk" style="--i:${i}">${glyph}<circle class="rm-core rm-mini" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7"/><circle class="rm-hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8"/>${m.lab ? `<path class="rm-mlead" d="M${x.toFixed(1)} ${y.toFixed(1)}L${(m.lab.x - 3).toFixed(1)} ${(m.lab.y - 4).toFixed(1)}"/>` : ""}<text class="rm-mname" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}">${m.name}</text></g>`;
+        })
+        .join("");
+      return `<g class="rm-stop" data-stamp="${k}" role="button" tabindex="0" aria-label="Read the note for ${st.title}" aria-pressed="${k === selected}" style="--b:${st.at}s;--c:${st.color}">${marks}</g>`;
+    })
+    .join("");
+
+  return `<svg class="rm ${state}" viewBox="0 0 500 600" role="group" aria-label="A map of the route from Chinhoyi, Zimbabwe, through Harare and Alberton, to Wenzhou and Nanjing in China, with small marks for the club in Lesotho and the places I take photographs">
   <defs>
     <filter id="rm-ink" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" result="w"/>
@@ -200,7 +272,9 @@ export function roadMapSvg(state: "play" | "wait", selected: PlaceKey = "chinhoy
     <animateMotion dur="3.1s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 .05 .55 .95"><mpath href="#rm-arc"/></animateMotion>
     <animateMotion dur=".6s" begin="indefinite" fill="freeze"><mpath href="#rm-last"/></animateMotion>
   </circle>
+  <g class="rm-legend" aria-hidden="true"><circle class="rm-lens" cx="46" cy="592" r="4.4" style="--c:#9a6b2f"/><circle class="rm-core rm-mini" cx="46" cy="592" r="1.7" style="--c:#9a6b2f"/><text x="56" y="596">camera stops</text><path class="rm-dia" d="M156 586.6l5.4 5.4l-5.4 5.4l-5.4 -5.4z" style="--c:#1f7a8c"/><text x="168" y="596">CYCi club</text></g>
   ${pins}
+  ${stopPins}
 </svg>`;
 }
 
@@ -215,45 +289,9 @@ export function runDot(svg: Element | null) {
 }
 
 /* ---------------------------------------------------------------- the thud */
-let audio: AudioContext | null = null;
-
-/** a soft wooden knock, like a rubber stamp meeting a desk. Quiet, and only after a click. */
-function knock() {
-  try {
-    audio ??= new (window.AudioContext || (window as any).webkitAudioContext)();
-    if (audio.state === "suspended") void audio.resume();
-    const t = audio.currentTime;
-    const out = audio.createGain();
-    out.gain.value = 0.9;
-    out.connect(audio.destination);
-    // the body of it: a sine that drops fast
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.setValueAtTime(130, t);
-    o.frequency.exponentialRampToValueAtTime(48, t + 0.13);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.32, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-    o.connect(g).connect(out);
-    o.start(t);
-    o.stop(t + 0.2);
-    // the paper: a short burst of low-passed noise
-    const len = Math.floor(audio.sampleRate * 0.05), buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
-    const n = audio.createBufferSource(), lp = audio.createBiquadFilter(), ng = audio.createGain();
-    n.buffer = buf;
-    lp.type = "lowpass";
-    lp.frequency.value = 520;
-    ng.gain.value = 0.22;
-    n.connect(lp).connect(ng).connect(out);
-    n.start(t);
-  } catch {
-    /* no audio, no thud: the picture still lands */
-  }
-}
-
 /**
  * The stamp lands: the book jolts, ink blooms from the pin that was clicked,
- * the stamp slams down again, and a quiet knock plays.
+ * and the stamp slams down again. No sound.
  * Call it right after the note has changed.
  */
 export function thud(from: EventTarget | null) {
@@ -261,7 +299,6 @@ export function thud(from: EventTarget | null) {
   const book = el?.closest?.(".ppspread");
   if (!book) return;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  knock();
   if (calm) return;
 
   book.classList.remove("thud");
