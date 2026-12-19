@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ContactFooter } from "@/components/ContactFooter";
 import { Reveal } from "@/components/Reveal";
 import { Label, Perch, column } from "@/components/ui";
-import { Passport } from "@/components/passport/Passport";
 import { beyond, education, experience, site, stack, story } from "@/app/content";
 
 export const metadata: Metadata = {
@@ -116,20 +115,7 @@ export default function About() {
         </Reveal>
       </section>
 
-            {/* ------------------------------------------------------ the passport */}
-      <section id="road" data-section data-label="The road so far" className="scroll-mt-16 py-12 md:py-16">
-        <Reveal className="relative mx-auto w-full max-w-6xl px-6 md:px-12">
-          <Perch className="-top-16" />
-          <div className="flex justify-end md:pr-64">
-            <Label n="06">The road so far</Label>
-          </div>
-          <div data-r className="mt-10 md:mt-14">
-            <Passport />
-          </div>
-        </Reveal>
-      </section>
-
-      <ContactFooter n="07" />
+      <ContactFooter n="06" />
     </main>
   );
 }
