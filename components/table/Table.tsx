@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { markup } from "./markup";
 import { startTable } from "./startTable";
 import "./table.css";
+import "../passport/passport.css";
 
 /** The home page: a naturalist's table, seen from above. */
 export function Table({ className = "" }: { className?: string }) {

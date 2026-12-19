@@ -11,8 +11,8 @@ export function Label({ n, children }: { n: string; children: React.ReactNode })
 }
 
 /** Where the butterfly lands for a section: the middle of the right gutter, level with the label. */
-export function Perch() {
-  return <span data-perch aria-hidden="true" className="pointer-events-none absolute right-0 top-0 hidden h-10 w-64 md:block" />;
+export function Perch({ className = "top-0" }: { className?: string }) {
+  return <span data-perch aria-hidden="true" className={`pointer-events-none absolute right-0 hidden h-10 w-64 md:block ${className}`} />;
 }
 
 /** Sections keep a wide right gutter on desktop: that is where the butterfly perches. */

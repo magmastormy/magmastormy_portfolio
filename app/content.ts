@@ -17,9 +17,11 @@ export const site = {
 export const about = {
   heading: "I’m from Chinhoyi. These days I’m in Nanjing.",
   body: [
-    "I grew up in Zimbabwe, did my computer science degree in Wenzhou, and I’m now doing a master’s in AI at NJUPT. My research is about getting vision models to recognise new things from just a few examples.",
+    "I grew up in Zimbabwe, did my computer science degree in Wenzhou, and I’m now doing a master’s in AI at NJUPT. My research is few-shot semantic segmentation: training a vision transformer to outline a new object, pixel by pixel, after seeing only one or a few labelled examples.",
     "I also run Maridali Studio, where I design and build software for clients from start to finish, and I use AI tools a lot in that work. When I’m not coding, I’m usually drawing, taking photos, or outside looking for butterflies.",
   ],
+  /** the research line above, for people outside the field */
+  plain: "In plain words: show a computer one photo of something it has never seen, and it learns to find that thing in other pictures, such as medical scans or satellite images.",
   facts: [
     { k: "Based in", v: "Nanjing, China" },
     { k: "Founder of", v: "Maridali Studio" },

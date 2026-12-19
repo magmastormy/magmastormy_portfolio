@@ -123,7 +123,7 @@ void main() {
   float revealFade = 1.0 - smoothstep(uShore - 0.04, uShore + above * 0.55, vUv.y);
   float shimmerFade = 1.0 - smoothstep(uShore + above * 0.2, 1.0, vUv.y);
   // a calm halo around every word keeps the text readable on white
-  float calm = smoothstep(2.0, 30.0, padDist(vUv * uSize));
+  float calm = smoothstep(2.0, 22.0, padDist(vUv * uSize));
   // by day the water opens crisply; by night it opens more gently and is never
   // fully see-through, so the reveal melts into the ink instead of cutting a hole
   float openDay = smoothstep(0.06, 0.38, energy);
@@ -194,7 +194,7 @@ async function paintUnderneath(w: number, fullH: number, top: number): Promise<H
     img.src = url;
     await img.decode();
     ctx.save();
-    ctx.translate(w * (portrait ? 0.58 : 0.62), h * 0.55);
+    ctx.translate(w * (portrait ? 0.58 : 0.62), h * (portrait ? 0.55 : 0.64));
     ctx.rotate((-12 * Math.PI) / 180);
     ctx.globalAlpha = 0.92;
     ctx.drawImage(img, -size / 2, -size / 2, size, size);
@@ -213,7 +213,7 @@ async function paintUnderneath(w: number, fullH: number, top: number): Promise<H
 
   // the name, written on the bottom of the pond
   const family = getComputedStyle(document.body).getPropertyValue("--font-fraunces").trim() || "Georgia, serif";
-  const size = Math.round(portrait ? w * 0.2 : Math.min(w * 0.15, h * 0.34));
+  const size = Math.round(portrait ? w * 0.2 : Math.min(w * 0.14, h * 0.26));
   if (portrait) {
     // runs down the right-hand side, where no text floats
     ctx.translate(w * 0.78, h * 0.55);
@@ -228,11 +228,12 @@ async function paintUnderneath(w: number, fullH: number, top: number): Promise<H
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "rgba(255,255,255,0.92)";
-  ctx.fillText("magmastormy", w / 2, h * 0.5);
+  const ny = portrait ? h * 0.5 : h * 0.7;
+  ctx.fillText("magmastormy", w / 2, ny);
   ctx.font = `500 ${Math.round(size * 0.085)}px ${getComputedStyle(document.body).fontFamily}`;
   ctx.fillStyle = "rgba(255,255,255,0.6)";
   if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${Math.round(size * 0.03)}px`;
-  ctx.fillText("TAKUDZWA STANLEY MAGUMA", w / 2, h * 0.5 + size * 0.62);
+  ctx.fillText("TAKUDZWA STANLEY MAGUMA", w / 2, ny + size * 0.62);
   return c;
 }
 
@@ -505,6 +506,11 @@ export function Pond({ className }: { className?: string }) {
           if (finger.swiping) {
             open = 0.9;
             sim.uniforms.uOpenR.value = 58 * SIM_SCALE;
+          } else if (!view.uniforms.uTouch.value) {
+            // a mouse leaves a clearing that lingers, like wiping fog off glass:
+            // a couple of strokes are enough to see what lies beneath
+            open = 0.85;
+            sim.uniforms.uOpenR.value = 46 * SIM_SCALE;
           }
           // faster strokes press harder; a slow drag still leaves a gentle wake
           push = Math.min(0.3, 0.04 + stick.speed * 0.006);
@@ -532,8 +538,8 @@ export function Pond({ className }: { className?: string }) {
           sim.uniforms.uState.value = rtA.texture;
           sim.uniforms.uPush.value = i === 0 ? push : 0;
           sim.uniforms.uOpen.value = i === 0 ? open : 0;
-          // real time, not frames: a window closes in ~2.5 s on fast and slow phones alike
-          sim.uniforms.uHeal.value = i === 0 ? Math.exp(-dt * 0.8) : 1;
+          // real time, not frames: a window closes in ~3 s on fast and slow screens alike
+          sim.uniforms.uHeal.value = i === 0 ? Math.exp(-dt * 0.65) : 1;
           renderer.setRenderTarget(rtB);
           renderer.render(simScene, camera);
           [rtA, rtB] = [rtB, rtA];

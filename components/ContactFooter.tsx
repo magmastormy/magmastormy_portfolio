@@ -7,7 +7,8 @@ import { Label, Perch } from "@/components/ui";
 /**
  * Contact and footer in one space: a single screen of still water. Every text
  * block is a "lily pad" (data-pad): the pond keeps a calm halo around it and
- * waves bounce off it, so the words stay crisp while the water moves.
+ * waves bounce off it, so the words stay crisp while the water moves. The text
+ * sits at the top and along the bottom edge so the middle stays open water.
  */
 export function ContactFooter({ n = "04" }: { n?: string }) {
   return (
@@ -15,7 +16,7 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
       {/* the water reaches up behind the previous section so ripples fade out softly */}
       <Pond className="pointer-events-none absolute inset-x-0 bottom-0 top-[-20svh] z-0 md:top-[-45svh]" />
 
-      <Reveal className="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-between gap-16 px-6 py-12 md:px-12 md:pr-64 md:py-16">
+      <Reveal className="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col gap-8 px-6 py-10 md:px-12 md:pr-64 md:py-12">
         <Perch />
         <div data-pad className="self-start">
           <Label n={n}>Contact</Label>
@@ -51,54 +52,29 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
           <p data-hire-note aria-live="polite" className="mt-3 h-4 text-[10px] uppercase tracking-[0.28em] text-neutral-700 opacity-0" />
         </div>
 
-        <div className="grid gap-10 sm:grid-cols-3">
-          <div data-r data-pad className="w-fit">
-            <p className="text-[10px] uppercase tracking-[0.28em] text-neutral-400">Elsewhere</p>
-            <ul className="mt-4 space-y-2 text-[14px]">
-              {contact.links.map((l) => (
-                <li key={l.label}>
-                  <a
-                    href={l.href}
-                    target={l.href.startsWith("http") ? "_blank" : undefined}
-                    rel={l.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                    className="group inline-flex items-center gap-2 transition-opacity hover:opacity-60"
-                  >
-                    {l.label}
-                    <span aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
-                      ↗
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div data-r data-pad className="w-fit">
-            <p className="text-[10px] uppercase tracking-[0.28em] text-neutral-400">Based in</p>
-            <p className="mt-4 text-[14px] leading-relaxed">
-              Nanjing, China
-              <br />
-              <span className="text-neutral-500">
-                Local time <LocalTime />
-              </span>
-            </p>
-          </div>
-          <div data-r data-pad className="w-fit">
-            <p className="text-[10px] uppercase tracking-[0.28em] text-neutral-400">Currently</p>
-            <p className="mt-4 text-[14px] leading-relaxed">
-              Founder, Maridali Studio
-              <br />
-              M.S. Artificial Intelligence, NJUPT
-            </p>
-          </div>
-        </div>
+        {/* open water: nothing floats here, so a few strokes of the pointer are enough to see what lies beneath */}
+        <div aria-hidden="true" className="min-h-[24svh] flex-1" />
 
-        <div className="flex flex-wrap items-end justify-between gap-6 text-[10px] uppercase tracking-[0.28em] text-neutral-500">
-          <span data-pad>
-            © {new Date().getFullYear()} {site.person}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 text-[10px] uppercase tracking-[0.22em] text-neutral-500">
           <span data-pond-hint data-pad className="order-first w-full text-neutral-400 md:order-none md:w-auto">
             <span className="pointer-coarse:hidden">Move through the water</span>
             <span className="hidden pointer-coarse:inline">Tap the water</span>
+          </span>
+          <nav data-r data-pad aria-label="Elsewhere" className="flex flex-wrap gap-x-6 gap-y-2 text-neutral-700">
+            {contact.links.map((l) => (
+              <a
+                key={l.label}
+                href={l.href}
+                target={l.href.startsWith("http") ? "_blank" : undefined}
+                rel={l.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                className="transition-opacity hover:opacity-60"
+              >
+                {l.label} <span aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </nav>
+          <span data-r data-pad>
+            Nanjing · <LocalTime />
           </span>
           <a data-pad href="#" className="transition-colors hover:text-neutral-900">
             Back to top ↑

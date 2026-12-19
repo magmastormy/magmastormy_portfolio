@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { about, contact, education, experience, featured, site, specimens, story } from "@/app/content";
+import { about, contact, featured, site, specimens, story } from "@/app/content";
 import { followSystem, isDark, setTheme } from "@/lib/theme";
 import { runSplash } from "./splash";
+import { mountBinder } from "./binder";
+import { noteHtml, roadMapSvg, roadRows, runDot, thud, type PlaceKey } from "../passport/road";
 
 /** Where "Maridali Studio" links to. Paste the address between the quotes and it becomes a link. */
 const STUDIO_URL = "";
@@ -51,44 +53,33 @@ export function startTable(host: HTMLElement): () => void {
     strategy: `<div class="art vote"><svg viewBox="0 0 640 400"><rect width="640" height="400" fill="#17261f"/>${votes}<circle cx="320" cy="330" r="30" fill="#c9e265"/><text x="320" y="335" text-anchor="middle" font-family="Inter" font-size="14" font-weight="600" fill="#17261f">trade</text></svg></div>`,
     gates: `<div class="art gates"></div>`,
   };
-  const stampStories: Record<string, { title: string; body: string }> = {
-    chinhoyi: { title: "Chinhoyi, Zimbabwe", body: "The first mark in the passport: where this route began, before the work had a name or a map." },
-    alberton: { title: "Alberton, South Africa", body: "A South African stop in the record—one of the places that widened the route before the move to China." },
-    wenzhou: { title: "Wenzhou, 2021–2025", body: "Computer science became a practice here: four years of learning how to turn an idea into something that can run." },
-    nanjing: { title: "Nanjing, 2025–now", body: "The current stamp: an AI master’s at NJUPT, alongside building Maridali Studio and the work in this portfolio." },
-  };
-  const stampNote = (key: string) => `<p class="stamp-note-k">${stampStories[key].title}</p><p>${stampStories[key].body}</p>`;
-  const stamp = (key, kind, city, sub, color, css) => {
-    const svg = kind === "round"
-      ? `<svg viewBox="0 0 160 160" width="168" aria-hidden="true"><g fill="none" stroke="${color}" stroke-width="4"><circle cx="80" cy="80" r="72"/><circle cx="80" cy="80" r="50" stroke-width="2"/></g><path id="a${city}" d="M24 80a56 56 0 0 1 112 0" fill="none"/><text font-family="Inter" font-weight="600" font-size="15" letter-spacing="3" fill="${color}"><textPath href="#a${city}" startOffset="50%" text-anchor="middle">${city}</textPath></text><text x="80" y="88" text-anchor="middle" font-family="Inter" font-weight="700" font-size="21" fill="${color}">${sub}</text></svg>`
-      : kind === "rect"
-      ? `<svg viewBox="0 0 210 110" width="216" aria-hidden="true"><rect x="4" y="4" width="202" height="102" rx="10" fill="none" stroke="${color}" stroke-width="4"/><path d="M4 36h202" stroke="${color}" stroke-width="2"/><text x="105" y="27" text-anchor="middle" font-family="Inter" font-weight="600" font-size="14" letter-spacing="4" fill="${color}">ARRIVED</text><text x="105" y="70" text-anchor="middle" font-family="Inter" font-weight="700" font-size="25" fill="${color}">${city}</text><text x="105" y="94" text-anchor="middle" font-family="Inter" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`
-      : `<svg viewBox="0 0 180 156" width="176" aria-hidden="true"><path d="M46 6h88l42 72-42 72H46L4 78z" fill="none" stroke="${color}" stroke-width="4"/><text x="90" y="76" text-anchor="middle" font-family="Inter" font-weight="700" font-size="21" fill="${color}">${city}</text><text x="90" y="102" text-anchor="middle" font-family="Inter" font-weight="500" font-size="15" fill="${color}">${sub}</text></svg>`;
-    return `<button type="button" class="stamp" data-stamp="${key}" aria-label="Read the note for ${city}" aria-pressed="${key === "chinhoyi"}" style="${css}">${svg}</button>`;
-  };
-
-  const road = [education[0], ...experience.slice(0, 3), ...experience.filter((x) => x.title === "Sales intern"), ...education.slice(1)];
   const panels: any = {
-    work: (i = 0) => { const w = work[i]; return `<div class="work"><div class="print"><img src="/table/sp-${w.id}.webp" alt=""/>${art[w.id]}</div><div><h2>${w.title}</h2><p class="latin">${w.latin}</p><p class="lead">${w.lead}</p><ul>${w.notes.map((n) => `<li>${n}</li>`).join("")}</ul><p class="st">${w.st}</p>${w.href ? `<a class="go" href="${w.href}" target="_blank" rel="noreferrer">${w.go}</a>` : ""}</div></div><div class="row">${work.map((x, j) => `<button data-work="${j}" class="${j === i ? "on" : ""}"><img src="/table/sp-${x.id}.webp" alt=""/>${x.title}</button>`).join("")}</div><a class="all" href="/projects">See all ${specimens.length} projects</a>`; },
-    about: () => `<div class="spread paper-ink"><div class="page l"><div class="bigphoto"><span class="tape"></span><span class="ph"></span></div><p class="hand" style="margin-top:30px;rotate:-1.5deg">I’m from Chinhoyi.<br/>These days<br/>I’m in Nanjing.</p><img class="sk" src="/table/sketch.webp" alt=""/></div><div class="page r"><h2 style="margin-bottom:24px;font-size:34px">${story.heading}</h2>${about.body.map((t) => `<p class="body">${STUDIO_URL ? t.replace("Maridali Studio", `<a href="${STUDIO_URL}" target="_blank" rel="noreferrer">Maridali Studio</a>`) : t}</p>`).join("")}<dl><dt>Works in</dt><dd>Python, TypeScript, Rust, Java, C++</dd><dt>AI</dt><dd>PyTorch, vision transformers, LoRA, LLM APIs</dd><dt>Builds with</dt><dd>React, Next.js, Node, PostgreSQL, Docker</dd><dt>Speaks</dt><dd>English, and some Chinese</dd></dl><p class="body" style="margin-top:22px"><a href="/about">The full story</a></p></div><span class="spiral"></span></div>`,
-    road: () => `<div class="ppspread paper-ink"><div><h2 style="font-size:36px">The road so far</h2><ol>${road.map((x) => `<li><span>${x.years}</span><div><b>${x.title}</b><span>${x.where.split(" · ")[0]}</span></div></li>`).join("")}</ol><p style="margin-top:20px;font-size:14px"><a class="more" href="/about#experience">All of it, in detail</a></p></div><div class="stamps" style="min-height:560px">${stamp("chinhoyi", "hex", "CHINHOYI", "Zimbabwe", "#2c7a55", "left:8%;top:7%;rotate:-12deg")}${stamp("alberton", "round", "ALBERTON", "S.A.", "#8a3fa0", "right:8%;top:20%;rotate:14deg")}${stamp("wenzhou", "rect", "WENZHOU", "2021", "#23489c", "left:13%;top:47%;rotate:-5deg")}${stamp("nanjing", "round", "NANJING", "2025", "#c5372c", "right:13%;top:61%;rotate:-18deg")}<aside class="stamp-note" data-stamp-note aria-live="polite">${stampNote("chinhoyi")}</aside></div></div>`,
+    work: (i = 0) => { const w = work[i], n = work.length; return `<div class="work"><div class="wk-l"><div class="print"><img src="/table/sp-${w.id}.webp" alt=""/>${art[w.id]}</div><div class="wk-t"><h2>${w.title}</h2><p class="latin">${w.latin}</p></div></div><div class="wk-r"><p class="lead">${w.lead}</p><ul>${w.notes.map((n) => `<li>${n}</li>`).join("")}</ul><p class="st">${w.st}</p>${w.href ? `<a class="go" href="${w.href}" target="_blank" rel="noreferrer">${w.go}</a>` : ""}</div></div><nav class="pager" aria-label="Projects"><button data-work="${(i + n - 1) % n}" aria-label="Previous project">←</button><span class="dots">${work.map((x, j) => `<button data-work="${j}" class="${j === i ? "on" : ""}" aria-label="${x.title}" aria-current="${j === i}"></button>`).join("")}</span><button data-work="${(i + 1) % n}" aria-label="Next project">→</button><a class="all" href="/projects">${i + 1} of ${n} · all ${specimens.length} projects</a></nav>`; },
+    about: () => {
+      const quote = story.body[2]?.match(/Outside of all that[^.]*\./)?.[0] ?? "";
+      const studio = (t: string) => (STUDIO_URL ? t.replace("Maridali Studio", `<a href="${STUDIO_URL}" target="_blank" rel="noreferrer">Maridali Studio</a>`) : t);
+      const facts = about.facts.filter((f) => f.k === "Studying" || f.k === "Founder of");
+      return `<div class="cbook paper-ink"><span class="cb-tag hand">about me</span><svg class="cb-svg" aria-hidden="true" data-along="${about.heading}"></svg><div class="cb-text"><h2 data-b data-a="26" style="--ml:19%">${story.heading}</h2><p data-b class="body" style="--ml:25%">${studio(about.body[0])}<span class="cb-plain">${about.plain}</span></p>${quote ? `<blockquote data-b data-a="22" class="cb-quote" style="--ml:33%">${quote}</blockquote>` : ""}<div data-b class="cb-facts" style="--ml:42%"><dl>${facts.map((f) => `<div><dt>${f.k}</dt><dd>${studio(f.v)}</dd></div>`).join("")}</dl><a class="more" href="/about">The full story</a></div></div><div class="cb-photo"><div class="bigphoto"><span class="tape"></span><span class="ph"></span></div><img class="sk" src="/table/sketch.webp" alt=""/></div></div>`;
+    },
+    road: () => `<div class="ppspread"><div class="pp-left"><h2 style="font-size:36px">The road so far</h2><ol>${roadRows.map((x) => `<li><span>${x.years}</span><div><b>${x.title}</b><span>${x.where}</span></div></li>`).join("")}</ol><p style="margin-top:20px;font-size:14px"><a class="more" href="/about#experience">All of it, in detail</a></p></div><div class="pp-right"><div class="pp-map">${roadMapSvg("play")}</div><aside class="stamp-note" data-stamp-note aria-live="polite">${noteHtml("chinhoyi")}</aside></div></div>`,
     hello: () => `<div class="letter paper-ink"><h2>${contact.heading}</h2><p class="hand">${contact.note}</p><a class="mail" href="mailto:${contact.email}">${contact.email}</a><p style="color:var(--soft);margin-bottom:22px">${site.lookingFor}</p><nav>${contact.links.map((l) => `<a href="${l.href}">${l.label}</a>`).join("")}</nav><p class="sig">${site.name}</p></div>`,
   };
 
   /* ------------------------------------------------------------- open / close */
   const veil = $("#veil"), sheet = $("#sheet");
-  let opener: any = null;
+  let opener: any = null, unbind: () => void = () => {};
   function open(id: string, from?: any, arg?: any) {
     opener = from || opener;
     if (from) { const r = from.getBoundingClientRect(); sheet.style.setProperty("--ox", `${r.left + r.width / 2 - docEl.clientWidth / 2 + sheet.offsetWidth / 2}px`); sheet.style.transformOrigin = `calc(50% + ${r.left + r.width / 2 - docEl.clientWidth / 2}px) calc(50% + ${r.top + r.height / 2 - innerHeight / 2}px)`; }
-    sheet.innerHTML = panels[id](arg);
+    unbind(); sheet.innerHTML = panels[id](arg); if (id === "about") unbind = mountBinder(sheet.querySelector(".cbook")); if (id === "road") runDot(sheet.querySelector(".rm"));
     sheet.style.animation = from ? "" : "none";
     veil.hidden = false; root.classList.add("away"); if (from) $("#back").focus({ preventScroll: true });
   }
-  function close() { veil.hidden = true; root.classList.remove("away"); opener?.focus?.({ preventScroll: true }); }
-  veil.addEventListener("click", (e: any) => { const stamp = e.target.closest("[data-stamp]"); if (stamp) { sheet.querySelector("[data-stamp-note]").innerHTML = stampNote(stamp.dataset.stamp); sheet.querySelectorAll("[data-stamp]").forEach((item: any) => item.setAttribute("aria-pressed", String(item === stamp))); return; } const b = e.target.closest("[data-work]"); if (b) return open("work", null, +b.dataset.work); if (e.target === veil || e.target.closest("#back")) close(); });
+  function close() { unbind(); veil.hidden = true; root.classList.remove("away"); opener?.focus?.({ preventScroll: true }); }
+  veil.addEventListener("click", (e: any) => { const stamp = e.target.closest("[data-stamp]"); if (stamp) { sheet.querySelector("[data-stamp-note]").innerHTML = noteHtml(stamp.dataset.stamp as PlaceKey); thud(stamp); sheet.querySelectorAll("[data-stamp]").forEach((item: any) => item.setAttribute("aria-pressed", String(item === stamp))); return; } const b = e.target.closest("[data-work]"); if (b) return open("work", null, +b.dataset.work); if (e.target === veil || e.target.closest("#back")) close(); });
   addEventListener("keydown", (e: any) => {
     if (e.key === "Escape") close();
+    if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.stamp && e.target.closest?.("#sheet")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
     if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.open && e.target.tagName !== "BUTTON") { e.preventDefault(); open(e.target.dataset.open, e.target); }
   });
 
