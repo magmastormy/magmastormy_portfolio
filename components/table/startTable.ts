@@ -3,6 +3,7 @@ import { about, contact, featured, site, specimens, story } from "@/app/content"
 import { followSystem, isDark, setTheme } from "@/lib/theme";
 import { runSplash } from "./splash";
 import { mountBinder } from "./binder";
+import { helloCard, mountHello } from "./hello";
 import { noteHtml, roadMapSvg, roadRows, runDot, thud, type PlaceKey } from "../passport/road";
 
 /** Where "Maridali Studio" links to. Paste the address between the quotes and it becomes a link. */
@@ -62,23 +63,47 @@ export function startTable(host: HTMLElement): () => void {
       return `<div class="cbook paper-ink"><span class="cb-tag hand">about me</span><svg class="cb-svg" aria-hidden="true" data-along="${about.heading}"></svg><div class="cb-text"><h2 data-b data-a="26" style="--ml:19%">${story.heading}</h2><p data-b class="body" style="--ml:25%">${studio(about.body[0])}<span class="cb-plain">${about.plain}</span></p>${quote ? `<blockquote data-b data-a="22" class="cb-quote" style="--ml:33%">${quote}</blockquote>` : ""}<div data-b class="cb-facts" style="--ml:42%"><dl>${facts.map((f) => `<div><dt>${f.k}</dt><dd>${studio(f.v)}</dd></div>`).join("")}</dl><a class="more" href="/about">The full story</a></div></div><div class="cb-photo"><div class="bigphoto"><span class="tape"></span><span class="ph"></span></div><img class="sk" src="/table/sketch.webp" alt=""/></div></div>`;
     },
     road: () => `<div class="ppspread"><div class="pp-left"><h2 style="font-size:36px">The road so far</h2><ol>${roadRows.map((x) => `<li><span>${x.years}</span><div><b>${x.title}</b><span>${x.where}</span></div></li>`).join("")}</ol><p style="margin-top:20px;font-size:14px"><a class="more" href="/about#experience">All of it, in detail</a></p></div><div class="pp-right"><div class="pp-map">${roadMapSvg("play")}</div><aside class="stamp-note" data-stamp-note aria-live="polite">${noteHtml("chinhoyi")}</aside></div></div>`,
-    hello: () => `<div class="letter paper-ink"><h2>${contact.heading}</h2><p class="hand">${contact.note}</p><a class="mail" href="mailto:${contact.email}">${contact.email}</a><p style="color:var(--soft);margin-bottom:22px">${site.lookingFor}</p><nav>${contact.links.map((l) => `<a href="${l.href}">${l.label}</a>`).join("")}</nav><p class="sig">${site.name}</p></div>`,
+    hello: () => helloCard(),
   };
 
   /* ------------------------------------------------------------- open / close */
   const veil = $("#veil"), sheet = $("#sheet");
   let opener: any = null, unbind: () => void = () => {};
+  // the four sheets are bound together: tabs, arrow keys and a swipe turn between them
+  const ORDER = ["about", "road", "work", "hello"];
+  let page = "about", lastWork = 0;
   function open(id: string, from?: any, arg?: any) {
     opener = from || opener;
+    page = id;
+    if (id === "work") arg = lastWork = arg ?? lastWork;
+    $$("#pages [data-page]").forEach((tab: any) => tab.setAttribute("aria-current", tab.dataset.page === id ? "page" : "false"));
     if (from) { const r = from.getBoundingClientRect(); sheet.style.setProperty("--ox", `${r.left + r.width / 2 - docEl.clientWidth / 2 + sheet.offsetWidth / 2}px`); sheet.style.transformOrigin = `calc(50% + ${r.left + r.width / 2 - docEl.clientWidth / 2}px) calc(50% + ${r.top + r.height / 2 - innerHeight / 2}px)`; }
-    unbind(); sheet.innerHTML = panels[id](arg); if (id === "about") unbind = mountBinder(sheet.querySelector(".cbook")); if (id === "road") runDot(sheet.querySelector(".rm"));
+    unbind(); sheet.innerHTML = panels[id](arg); if (id === "about") unbind = mountBinder(sheet.querySelector(".cbook")); if (id === "road") runDot(sheet.querySelector(".rm")); if (id === "hello") unbind = mountHello(sheet.querySelector(".hl"));
     sheet.style.animation = from ? "" : "none";
     veil.hidden = false; root.classList.add("away"); if (from) $("#back").focus({ preventScroll: true });
   }
   function close() { unbind(); veil.hidden = true; root.classList.remove("away"); opener?.focus?.({ preventScroll: true }); }
-  veil.addEventListener("click", (e: any) => { const stamp = e.target.closest("[data-stamp]"); if (stamp) { sheet.querySelector("[data-stamp-note]").innerHTML = noteHtml(stamp.dataset.stamp as PlaceKey); thud(stamp); sheet.querySelectorAll("[data-stamp]").forEach((item: any) => item.setAttribute("aria-pressed", String(item === stamp))); return; } const b = e.target.closest("[data-work]"); if (b) return open("work", null, +b.dataset.work); if (e.target === veil || e.target.closest("#back")) close(); });
+  function turn(id: string, dir = ORDER.indexOf(id) - ORDER.indexOf(page)) {
+    if (id === page) return;
+    open(id);
+    veil.scrollTop = 0;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) sheet.animate([{ transform: `translateX(${Math.sign(dir) * 70}px) rotate(${Math.sign(dir) * 0.7}deg)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
+  }
+  const step = (d: number) => turn(ORDER[(ORDER.indexOf(page) + d + ORDER.length) % ORDER.length], d);
+  let swipe: { x: number; y: number } | null = null;
+  veil.addEventListener("touchstart", (e: any) => { swipe = e.touches.length === 1 && !e.target.closest?.("textarea") ?{ x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  veil.addEventListener("touchend", (e: any) => {
+    if (!swipe) return;
+    const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  veil.addEventListener("click", (e: any) => { const tab = e.target.closest("[data-page]"); if (tab) return turn(tab.dataset.page); const stamp = e.target.closest("[data-stamp]");if (stamp) { sheet.querySelector("[data-stamp-note]").innerHTML = noteHtml(stamp.dataset.stamp as PlaceKey); thud(stamp); sheet.querySelectorAll("[data-stamp]").forEach((item: any) => item.setAttribute("aria-pressed", String(item === stamp))); return; } const b = e.target.closest("[data-work]"); if (b) return open("work", null, +b.dataset.work); if (e.target === veil || e.target.closest("#back")) close(); });
   addEventListener("keydown", (e: any) => {
+    // while someone is writing, keys belong to the text: Escape only leaves the box
+    if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { if (e.key === "Escape") e.target.blur(); return; }
     if (e.key === "Escape") close();
+    if (!veil.hidden && (e.key === "ArrowLeft" || e.key === "ArrowRight") && !(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); }
     if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.stamp && e.target.closest?.("#sheet")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
     if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.open && e.target.tagName !== "BUTTON") { e.preventDefault(); open(e.target.dataset.open, e.target); }
   });

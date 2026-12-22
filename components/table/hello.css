@@ -1,0 +1,90 @@
+/* The "say hello" postcard. */
+.table-root .hl {
+  max-width: 1040px; margin: auto; padding: 13px; height: clamp(500px, calc(100svh - 150px), 630px); display: flex;
+  background: repeating-linear-gradient(-45deg, #d43a31 0 16px, #fbf7ee 16px 28px, #2a4c9b 28px 44px, #fbf7ee 44px 56px);
+  box-shadow: -2px 2px 3px rgb(var(--sh) / .14), -16px 26px 50px rgb(var(--sh) / .24); text-align: left;
+}
+.table-root .hl-in {
+  position: relative; flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: 1.18fr 1fr; grid-template-rows: minmax(0, 1fr); overflow: hidden;
+  background: radial-gradient(130% 100% at 30% 0%, #fffcf5, #f5eedd);
+}
+.table-root .hl-write { display: flex; flex-direction: column; min-height: 0; padding: clamp(18px, 4svh, 34px) 36px 12px 42px; border-right: 1px solid #1b191726; }
+.table-root #sheet .hl h2 { font: italic 300 clamp(38px, 7.4svh, 60px)/1 var(--serif); letter-spacing: -.02em; }
+.table-root .hl-note { font-size: 21px; line-height: 1.35; color: #26314f; margin-top: 8px; }
+.table-root .hl-topics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.table-root .hl-topics button { padding: 4px 14px; border: 1px solid #1b191740; border-radius: 99px; font-size: 13px; transition: background .2s, color .2s, translate .2s, rotate .2s; }
+.table-root .hl-topics button:hover { translate: 0 -2px; rotate: -2deg; }
+.table-root .hl-topics button[aria-pressed="true"] { background: #26314f; border-color: #26314f; color: #fdf9ef; }
+.table-root .hl-pad { flex: 1; min-height: 96px; display: flex; flex-direction: column; margin-top: 12px; }
+.table-root .hl-pad > span { font-size: 24px; color: #26314f; }
+.table-root .hl-pad textarea {
+  flex: 1; min-height: 0; width: 100%; resize: none; border: 0; padding: 0; color: #26314f; font-size: 22px; line-height: 32px; outline: none;
+  background: repeating-linear-gradient(transparent 0 31px, #26314f2e 31px 32px) local;
+}
+.table-root .hl-pad:focus-within > span { color: #d8401f; }
+.table-root .hl-actions { display: flex; align-items: center; gap: 22px; margin-top: 14px; }
+.table-root .hl-send { padding: 10px 26px; border-radius: 4px; background: #d43a31; color: #fff; font-size: 15px; font-weight: 500; box-shadow: 0 3px 0 #99241d; transition: translate .15s, box-shadow .15s; }
+.table-root .hl-send b { display: inline-block; margin-left: 6px; transition: translate .2s; }
+.table-root .hl-send:hover b { translate: 6px 0; }
+.table-root .hl-send:active { translate: 0 3px; box-shadow: 0 0 0 #99241d; }
+.table-root .hl-copy { font-size: 14px; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
+.table-root .hl-copy:hover { color: #d8401f; }
+.table-root .hl-status { min-height: 20px; margin-top: 6px; font-size: 12.5px; color: var(--soft); }
+
+.table-root .hl-side { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 0; padding: clamp(18px, 3.6svh, 30px) 34px 22px; }
+.table-root .hl-franking { position: relative; display: flex; justify-content: flex-end; }
+/* perforated stamp: the sky is the sky over Nanjing right now */
+/* sizes are multiples of the 14px perforation; the solid layer keeps the holes to the edges */
+.table-root .hl-stamp {
+  width: 140px; height: 168px; padding: 10px; rotate: 3deg; background: #fff; transition: rotate .3s, scale .3s;
+  -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle, transparent 4px, #000 4.5px) -7px -7px / 14px 14px;
+  mask: linear-gradient(#000 0 0) center / calc(100% - 14px) calc(100% - 14px) no-repeat, radial-gradient(circle, transparent 4px, #000 4.5px) -7px -7px / 14px 14px;
+}
+.table-root .hl-stamp:hover { rotate: -2deg; scale: 1.05; }
+@media (max-height: 700px) { .table-root .hl-stamp { width: 112px; height: 140px; } }
+.table-root .hl-sky { position: relative; height: 100%; display: grid; place-items: center; overflow: hidden; background: linear-gradient(#8cc4e8, #e4f2f5); }
+.table-root .hl-sky[data-sky="dawn"] { background: linear-gradient(#e99aa4, #f9dcae); }
+.table-root .hl-sky[data-sky="dusk"] { background: linear-gradient(#c9657a, #f4bf72); }
+.table-root .hl-sky[data-sky="night"] { background: radial-gradient(1px 1px at 20% 24%, #fff 99%, transparent), radial-gradient(1px 1px at 68% 12%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 84% 62%, #fff 99%, transparent), radial-gradient(1px 1px at 12% 70%, #fff 99%, transparent), linear-gradient(#16224a, #43558d); }
+.table-root .hl-orb { position: absolute; top: 9%; left: 11%; width: 22px; height: 22px; border-radius: 50%; background: #ffd45a; box-shadow: 0 0 16px 5px #ffe58a99; }
+.table-root .hl-sky[data-sky="night"] .hl-orb { background: transparent; box-shadow: inset -7px 3px 0 0 #f4f0d8; rotate: -20deg; }
+.table-root .hl-sky small { position: absolute; bottom: 5px; font-size: 10px; letter-spacing: .28em; color: #fff; text-shadow: 0 1px 4px #0008; }
+.table-root .hl-mark { position: absolute; right: clamp(70px, 13svh, 104px); top: 24px; width: 190px; fill: none; stroke: #33415f; stroke-width: 1.6; rotate: -10deg; opacity: .8; pointer-events: none; transform-origin: 30% 50%; }
+.table-root .hl-mark text { fill: #33415f; stroke: none; text-anchor: middle; font: 600 13px var(--font-inter), sans-serif; letter-spacing: .06em; }
+.table-root .hl-mark .hl-time { font-size: 17px; }
+.table-root .hl-now { font-size: 19px; line-height: 1.35; color: #26314f; }
+.table-root .hl-address { font-style: normal; display: grid; }
+.table-root .hl-address > * { border-bottom: 1px solid #1b19172e; padding: 4px 0; justify-self: stretch; }
+.table-root .hl-address span { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--soft); border: 0; padding-bottom: 0; }
+.table-root .hl-address b { font: 300 21px var(--serif); }
+.table-root .hl-address a { font-size: 15px; text-decoration: none; overflow-wrap: anywhere; }
+.table-root .hl-address a:hover { color: #d8401f; }
+.table-root .hl-looking { font-size: 12.5px; line-height: 1.55; color: var(--soft); }
+.table-root .hl-links { display: flex; gap: 14px; }
+.table-root .hl-links a {
+  flex: 1; display: grid; place-items: end center; height: 60px; padding: 6px; background: #2b2f36; color: #fff; text-decoration: none; rotate: -3deg; transition: translate .25s, rotate .25s;
+  border: 4px solid #fff; outline: 2px dotted #1b191755; outline-offset: 1px; box-shadow: -2px 4px 8px #3c2c1433;
+}
+.table-root .hl-links a[data-to="linkedin"] { background: #1f5f99; rotate: 2deg; }
+.table-root .hl-links a[data-to="instagram"] { background: linear-gradient(45deg, #e2953a, #c93a6b 50%, #6a45ad); rotate: -1deg; }
+.table-root .hl-links a:hover, .table-root .hl-links a:focus-visible { translate: 0 -8px; rotate: 0deg; }
+.table-root .hl-links span { font-size: 13px; font-weight: 500; }
+
+/* butterflies: two halves of one specimen, hinged down the middle */
+.table-root .hl-bfly { display: flex; width: 64px; height: 64px; perspective: 260px; transform-style: preserve-3d; pointer-events: none; }
+.table-root .hl-bfly i { width: 50%; height: 100%; background: var(--img) no-repeat 0 0 / 200% 100%; transform-origin: 100% 50%; animation: hl-flapl .26s ease-in-out infinite alternate; }
+.table-root .hl-bfly i + i { background-position: 100% 0; transform-origin: 0 50%; animation-name: hl-flapr; }
+.table-root .hl-roam { position: absolute; left: 0; top: 0; z-index: 3; filter: drop-shadow(-6px 12px 6px #3c2c1440); transform: translateY(-90px); }
+.table-root .hl-rest i, .table-root .hl-still i { animation-duration: 1.7s; }
+.table-root .hl-still { width: 78%; height: auto; aspect-ratio: 1; }
+@keyframes hl-flapl { from { transform: rotateY(0); } to { transform: rotateY(62deg); } }
+@keyframes hl-flapr { from { transform: rotateY(0); } to { transform: rotateY(-62deg); } }
+
+@media (max-width: 760px) {
+  .table-root .hl { height: auto; padding: 9px; }
+  .table-root .hl-in { display: flex; flex-direction: column; }
+  .table-root .hl-write { padding: 24px 22px 10px; border-right: 0; border-bottom: 1px solid #1b191726; }
+  .table-root .hl-pad { min-height: 190px; }
+  .table-root .hl-side { padding: 22px; gap: 18px; }
+  .table-root .hl-actions { flex-wrap: wrap; gap: 14px; }
+}

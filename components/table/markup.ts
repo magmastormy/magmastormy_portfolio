@@ -127,4 +127,4 @@ export const markup = `<nav class="sr-only" aria-label="Pages">
 </div>
 
 <button id="drain" class="hand" hidden>pull the plug</button>
-<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div><button id="back" class="hand">← back to the table</button></div>`;
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div><button id="back" class="hand">← back to the table</button><nav id="pages" class="hand" aria-label="Pages"><button type="button" data-page="about">about me</button><button type="button" data-page="road">the road so far</button><button type="button" data-page="work">projects</button><button type="button" data-page="hello">say hello</button></nav></div>`;
