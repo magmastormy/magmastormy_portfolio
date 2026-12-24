@@ -63,7 +63,7 @@ export const horizonY = (vw: number, vh: number) => (vh > vw || vw < 768 ? 0.45 
 
 /** Wingspan (px) while it perches beside the text. */
 const perchSpan = (vw: number, vh: number) =>
-  vw < 768 ? clamp(vw * 0.17, 64, 96) : clamp(Math.min(vw, vh) * 0.17, 92, 168);
+  vw < 768 ? 52 : clamp(Math.min(vw, vh) * 0.17, 92, 168);
 
 export function Butterfly() {
   const pathname = usePathname();
@@ -576,7 +576,7 @@ export function Butterfly() {
             tag.style.transform = `translate3d(${hung.x}px, ${hung.y}px, 0)`;
           }
         }
-        hint.style.transform = `translate3d(${hung.x}px, ${hung.y + span / 2 + 50}px, 0) translateX(-50%)`;
+        hint.style.transform = `translate3d(${hung.x}px, ${hung.y + span / 2 + 40}px, 0) translateX(-50%)`;
         // caption cross-fade: dip out, swap the words, rise back in
         let dip = clamp((now - captionSwapAt) / 260, 0, 1);
         if (pendingCaption !== null) {

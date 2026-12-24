@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Shadows_Into_Light } from "next/font/google";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { nav } from "@/app/content";
@@ -8,11 +9,14 @@ import { followSystem, onTheme, setTheme } from "@/lib/theme";
 import { carried } from "./flight";
 import "./menu.css";
 
+// the same handwriting as the labels on the desk
+const hand = Shadows_Into_Light({ subsets: ["latin"], weight: "400", variable: "--font-hand", display: "swap" });
+
 const sectionEls = () => Array.from(document.querySelectorAll<HTMLElement>("[data-section]"));
 
 /**
  * The way around the site, on every page: a butterfly sitting on a tag that
- * says "Menu". Hover, tap or press Enter to open it.
+ * says "menu". Hover, tap or press Enter to open it.
  */
 export function Menu() {
   const pathname = usePathname();
@@ -110,7 +114,7 @@ export function Menu() {
   return (
     <div
       ref={rootRef}
-      className="bmenu"
+      className={`bmenu ${hand.variable}`}
       data-open={open || undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && hoverIn()}
       onPointerLeave={(e) => e.pointerType === "mouse" && hoverOut()}
@@ -156,7 +160,7 @@ export function Menu() {
         </span>
         <span className="bmenu-tag">
           <i aria-hidden="true" />
-          {open ? "Close" : "Menu"}
+          {open ? "close" : "menu"}
         </span>
       </button>
 
