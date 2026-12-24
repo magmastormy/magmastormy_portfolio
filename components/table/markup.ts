@@ -7,8 +7,8 @@ import { contact, site } from "@/app/content";
 export const markup = `<nav class="sr-only" aria-label="Contact">
   <a href="${site.cv}">CV (PDF)</a> <a href="mailto:${contact.email}">${contact.email}</a>
 </nav>
-<!-- the splash: a small butterfly waits here until the real one is ready to fly -->
-<div id="splash" aria-hidden="true"><span class="seed"><img class="l" src="/table/hero-wing.webp" alt="" /><img class="r" src="/table/hero-wing.webp" alt="" /><img class="b" src="/table/hero-body.webp" alt="" /></span></div>
+<!-- the splash: a small butterfly circles here until the real one takes over in mid-air -->
+<div id="splash" aria-hidden="true"><span class="seed"><img class="l" src="/table/menu-wing.webp" alt="" fetchpriority="high" /><img class="r" src="/table/menu-wing.webp" alt="" /><img class="b" src="/table/menu-body.webp" alt="" fetchpriority="high" /></span></div>
 <div id="splash-sky" aria-hidden="true"></div>
 <!-- ink roughness for rubber stamps, and a torn edge for paper -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

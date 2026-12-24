@@ -7,8 +7,9 @@ import { onTheme } from "@/lib/theme";
 /**
  * The splash, and the loading screen: it plays for everyone, on every load.
  *
- * A tiny butterfly starts at the bottom left, flies in and grows until it fills
- * the screen. Once the table behind it has loaded, the white clears and the
+ * A tiny butterfly circles at the bottom left (plain CSS, from the first paint).
+ * When the 3D one is ready it takes over in mid-air and grows until it fills the
+ * screen. Once the table behind it has loaded, the white clears and the
  * butterfly shrinks down to its place above the name. A tap or a key skips ahead.
  * From then on it is the table's butterfly: same wings, steered by the table.
  */
@@ -26,7 +27,13 @@ const smoothstep = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
+/** shortest signed difference between two angles, in degrees */
+const angleDiff = (a: number, b: number) => ((((a - b) % 360) + 540) % 360) - 180;
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+// fetched while the page is still starting up, not after
+const sceneModule = typeof window === "undefined" ? null : import("@/components/butterfly/scene");
+sceneModule?.catch(() => {}); // runSplash deals with it
 
 /** Full screen, shifted left so a little white runs down the right side. */
 function heroPose(vw: number, vh: number): Pose {
@@ -103,7 +110,7 @@ export function runSplash(
     const k = clamp(heroPose(innerWidth, innerHeight).s * Math.min(dpr, 1.5), 1, weak ? 1.6 : 2.4);
     const size = { W: Math.round(600 * k), H: Math.round(1200 * k), BW: Math.round(BODY_BOX.w * k), BH: Math.round(BODY_BOX.h * k) };
     const [{ ButterflyScene }, fore, hind, body] = await Promise.all([
-      import("@/components/butterfly/scene"),
+      sceneModule ?? import("@/components/butterfly/scene"),
       paint(forewingSVG(size.W, size.H), size.W, size.H),
       paint(hindwingSVG(size.W, size.H), size.W, size.H),
       paint(bodySVG(size.BW, size.BH), size.BW, size.BH),
@@ -126,9 +133,28 @@ export function runSplash(
     if (over) return dispose();
     const canvas = scene.renderer.domElement;
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
+    // The first frame is the slow one (textures, shadow shaders). Draw it out of
+    // sight, wait until the GPU is really done, and only then take over.
+    const full = heroPose(vw, vh);
+    scene.render({ ...full, rot: full.r, pitch: 0, roll: 0, fore: 10, hind: 10, foreVel: 0, hindVel: 0, alt: 40, shadow: 0.13 });
+    const ctx = scene.renderer.getContext();
+    ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, new Uint8Array(4));
+    await new Promise((done) => requestAnimationFrame(done));
+    await new Promise((done) => requestAnimationFrame(done));
+    if (over) return dispose();
+
+    // where the little one is right now, and which way it is heading
+    const seed = cover.querySelector<HTMLElement>(".seed");
+    const box = seed?.getBoundingClientRect();
+    const from = {
+      x: box ? box.left + box.width / 2 : vw * 0.07,
+      y: box ? box.top + box.height / 2 : vh * 0.9,
+      s: (Math.max(vw * 0.05, 34) * 0.92) / SPAN,
+      r: (seed && parseFloat(getComputedStyle(seed).rotate)) || 0,
+    };
     sky.append(canvas);
     performance.mark("splash:flying"); // visible in DevTools, Performance
-    cover.classList.add("flying"); // the little waiting butterfly hands over
+    cover.classList.add("flying"); // the little one hands over
 
     const wings = new WingBeat();
     let clock = reduce ? FLY : 0;
@@ -218,19 +244,22 @@ export function runSplash(
       prevH = aH;
       bob += (clamp(-velF, -900, 900) - bob) * Math.min(1, dt * 10);
 
-      // one gentle arc from the bottom left
+      // one gentle arc from wherever it took over, leaving at the speed it already had
       const hero = heroPose(vw, vh);
-      const s0 = (vw * 0.045) / SPAN;
-      const pp = 0.5 - 0.5 * Math.cos(Math.PI * p);
+      const s0 = from.s;
+      const pp = lerp(0.5 - 0.5 * Math.cos(Math.PI * p), p, 0.45);
       const u = 1 - pp;
-      const a = { x: vw * 0.07, y: vh * 0.9 };
-      const b = { x: lerp(a.x, hero.x, 0.38), y: lerp(a.y, hero.y, 0.2) };
+      const a = from;
+      const nose = ((from.r - 90) * Math.PI) / 180;
+      const lead = Math.hypot(hero.x - a.x, hero.y - a.y) * 0.3;
+      const b = { x: a.x + Math.cos(nose) * lead, y: a.y + Math.sin(nose) * lead };
       const d = { x: lerp(a.x, hero.x, 0.78), y: lerp(a.y, hero.y, 0.7) };
       const at = (i: "x" | "y") => u * u * u * a[i] + 3 * u * u * pp * b[i] + 3 * u * pp * pp * d[i] + pp * pp * pp * hero[i];
       const tan = (i: "x" | "y") => 3 * u * u * (b[i] - a[i]) + 6 * u * pp * (d[i] - b[i]) + 3 * pp * pp * (hero[i] - d[i]);
-      const grow = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+      const grow = lerp(p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2, p, 0.3); // it starts growing at once
       const flown = s0 * Math.pow(hero.s / s0, grow);
-      const flownR = lerp((Math.atan2(tan("y"), tan("x")) * 180) / Math.PI + 90, hero.r, smoothstep(0.35, 1, p));
+      const course = (Math.atan2(tan("y"), tan("x")) * 180) / Math.PI + 90;
+      const flownR = hero.r + angleDiff(course, hero.r) * (1 - smoothstep(0.35, 1, p));
 
       // then down into its place on the table
       const home = landing();
@@ -241,7 +270,7 @@ export function runSplash(
       const drift = f * (1 - pp) * Math.min(vw, vh) * 0.012;
       const x = lerp(at("x"), home.x, c) + drift * Math.sin(t * PI2 * 0.23);
       const y = lerp(at("y"), home.y, c) + drift * 0.6 * Math.sin(t * PI2 * 0.31 + 1) - f * px * 0.00004 * bob;
-      heading = heading === null ? r : heading + (r - heading) * Math.min(1, dt * (c > 0 ? 8 : 3));
+      heading = heading === null ? r : heading + angleDiff(r, heading) * Math.min(1, dt * (c > 0 ? 8 : 6));
 
       // each downstroke leaves a ring on the water below; a heavier one where it settles
       const sign = velF < -40 ? -1 : velF > 40 ? 1 : 0;
@@ -268,7 +297,7 @@ export function runSplash(
       });
       if (gl >= 1) finish(true);
     };
-    raf = requestAnimationFrame(frame);
+    frame(performance.now()); // at once: the canvas still holds the frame drawn out of sight
   })().catch((err) => {
     // no WebGL: the waiting butterfly was the loading screen; just uncover the table
     console.error("[splash]", err);
