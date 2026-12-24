@@ -825,7 +825,7 @@ export function Butterfly() {
       <nav
         ref={menuRef}
         id="butterfly-menu"
-        aria-label="Main"
+        aria-label="Butterfly menu"
         onPointerEnter={show}
         onPointerLeave={hideSoon}
         className="group/menu absolute left-0 top-0"

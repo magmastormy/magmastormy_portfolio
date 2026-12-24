@@ -4,8 +4,8 @@ import { contact, site } from "@/app/content";
  * Everything lying on the table. It is drawn once on the server and then handed
  * to startTable(), which moves things about directly, so React never re-renders it.
  */
-export const markup = `<nav class="sr-only" aria-label="Pages">
-  <a href="/about">About</a> <a href="/projects">All projects</a> <a href="${site.cv}">CV (PDF)</a> <a href="mailto:${contact.email}">${contact.email}</a>
+export const markup = `<nav class="sr-only" aria-label="Contact">
+  <a href="${site.cv}">CV (PDF)</a> <a href="mailto:${contact.email}">${contact.email}</a>
 </nav>
 <!-- the splash: a small butterfly waits here until the real one is ready to fly -->
 <div id="splash" aria-hidden="true"><span class="seed"><img class="l" src="/table/hero-wing.webp" alt="" /><img class="r" src="/table/hero-wing.webp" alt="" /><img class="b" src="/table/hero-body.webp" alt="" /></span></div>

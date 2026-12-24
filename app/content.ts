@@ -31,8 +31,8 @@ export const about = {
 };
 
 /**
- * Menu revealed by hovering the butterfly: just the pages. Under the page
- * you're on, the menu also lists that page's sections (read live from the page).
+ * The pages, for the nav on every page and for the butterfly's menu. Under the
+ * page you're on, the butterfly also lists that page's sections.
  */
 export const nav = [
   { label: "Home", href: "/" },
