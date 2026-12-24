@@ -46,9 +46,9 @@ export function startTable(host: HTMLElement): () => void {
   }
 
   /* ------------------------------------------------------------- content */
-  const ids: Record<string, string> = { "Few-Shot Segmentation": "fewshot", "Architect Pro": "architect", "MultiStrategy EA": "strategy", Gates: "gates" };
-  const work = featured.filter((p) => ids[p.title]).map((p) => ({ id: ids[p.title], title: p.title, latin: p.latin, lead: p.summary, notes: p.notes.slice(0, 3), st: p.stack.join(", "), href: p.href ?? p.repo, go: p.href ? "See it" : "See the code" }));
-  $("#lining").innerHTML = work.map((w) => `<span class="cell"><img src="/table/sp-${w.id}.webp" alt="" draggable="false"/><span>${w.title}</span></span>`).join("");
+  const ids: Record<string, string> = { "Few-Shot Image Segmentation with Foundation Models": "fewshot", "Architect Pro": "architect", "MultiStrategy EA": "strategy", Gates: "gates" };
+  const work = featured.filter((p) => ids[p.title]).map((p) => ({ id: ids[p.title], title: p.title, short: p.short ?? p.title, latin: p.latin, lead: p.summary, notes: p.notes.slice(0, 3), st: p.stack.join(", "), href: p.href ?? p.repo, go: p.href ? "See it" : "See the code" }));
+  $("#lining").innerHTML = work.map((w) => `<span class="cell"><img src="/table/sp-${w.id}.webp" alt="" draggable="false"/><span>${w.short}</span></span>`).join("");
 
   const votes = Array.from({ length: 18 }, (_, i) => { const a = Math.PI + (i / 17) * Math.PI, yes = i % 6 !== 4; return `<path d="M${320 + Math.cos(a) * 250} ${330 + Math.sin(a) * 230}Q${320 + Math.cos(a) * 90} ${330 + Math.sin(a) * 60} 320 330" fill="none" stroke="${yes ? "#c9e265" : "#ffffff30"}" stroke-width="${yes ? 1 + (i % 4) : 1}"/><circle cx="${320 + Math.cos(a) * 250}" cy="${330 + Math.sin(a) * 230}" r="${5 + (i % 4) * 2}" fill="${yes ? "#c9e265" : "none"}" stroke="#c9e265"/>`; }).join("");
   const art = {

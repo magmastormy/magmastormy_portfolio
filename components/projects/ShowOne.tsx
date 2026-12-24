@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /**
  * Few-shot segmentation at its smallest: average the example, then compare every
  * pixel with that average. It really runs, but on plain colour. That is why it
- * is fooled by the yellow stone, and why the research uses a vision transformer.
+ * is fooled by the yellow stone, and why the research builds on large pretrained vision models.
  */
 
 const W = 1000, H = 600;
@@ -182,7 +182,7 @@ function say(a: Answer) {
   let s = a.found === a.of ? `It found the other ${a.of} ${PLURAL[a.kind]}.` : `It found ${a.found} of the other ${a.of} ${PLURAL[a.kind]}.`;
   if (a.missed.length) s += ` It missed ${list(a.missed)}.`;
   if (a.wrong.length) s += ` It also took ${list(a.wrong)}.`;
-  if (a.missed.length || a.wrong.length) s += " Colour alone isn’t enough, which is why my research uses a vision transformer.";
+  if (a.missed.length || a.wrong.length) s += " Colour alone isn’t enough, which is why my research builds on large pretrained vision models.";
   return s;
 }
 

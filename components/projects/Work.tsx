@@ -15,7 +15,7 @@ import "./projects.css";
 
 /** The toy for each main project, and plainly what in it is real. */
 const TOYS: Record<NonNullable<Specimen["toy"]>, { Toy: React.ComponentType; truth: string }> = {
-  segment: { Toy: ShowOne, truth: "This really runs in your browser, but it only compares colour. The research compares what a vision transformer sees." },
+  segment: { Toy: ShowOne, truth: "This really runs in your browser, but it only compares colour. The research builds on what large pretrained vision models see." },
   diagram: { Toy: Diagram, truth: "A few grammar rules stand in for the AI here. Architect Pro reads free text, long essays and code." },
   votes: { Toy: Votes, truth: "Fifteen textbook strategies on a price you made up. They aren’t the ones in the EA, and it isn’t trading advice." },
   focus: { Toy: Focus, truth: "Only a game: nothing on your computer is blocked." },
@@ -47,7 +47,7 @@ export function Work() {
       {main.map((s, i) => {
         const { Toy, truth } = TOYS[s.toy!];
         return (
-          <section key={s.title} data-section data-project data-label={s.title} className="relative z-10 py-12 md:py-16">
+          <section key={s.title} data-section data-project data-label={s.short ?? s.title} className="relative z-10 py-12 md:py-16">
             <Reveal className={column}>
               <Perch />
               <Label n={num(i + 2)}>{s.kind}</Label>

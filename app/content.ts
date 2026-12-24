@@ -17,11 +17,11 @@ export const site = {
 export const about = {
   heading: "I’m from Chinhoyi. These days I’m in Nanjing.",
   body: [
-    "I grew up in Zimbabwe, did my computer science degree in Wenzhou, and I’m now doing a master’s in AI at NJUPT. My research is few-shot semantic segmentation: training a vision transformer to outline a new object, pixel by pixel, after seeing only one or a few labelled examples.",
+    "I grew up in Zimbabwe, did my computer science degree in Wenzhou, and I’m now doing a master’s in AI at NJUPT. My research is few-shot semantic segmentation: getting large pretrained vision models to outline a new kind of object, pixel by pixel, from only one or a few labelled examples and without retraining them.",
     "I also run Maridali Studio, where I design and build software for clients from start to finish, and I use AI tools a lot in that work. When I’m not coding, I’m usually drawing, taking photos, or outside looking for butterflies.",
   ],
   /** the research line above, for people outside the field */
-  plain: "In plain words: show a computer one photo of something it has never seen, and it learns to find that thing in other pictures, such as medical scans or satellite images.",
+  plain: "In plain words: show a computer one photo of something it has never seen, and it finds that thing in other pictures.",
   facts: [
     { k: "Based in", v: "Nanjing, China" },
     { k: "Founder of", v: "Maridali Studio" },
@@ -48,7 +48,7 @@ export const story = {
   heading: "A computer scientist who never stopped being a naturalist.",
   body: [
     "I left Zimbabwe to study in China, and I’ve been on the move ever since. Four years of computer science at Wenzhou University taught me the basics properly: algorithms, data mining, software engineering. It also taught me to test things until they break.",
-    "I learned a lot outside class too. I tested e-commerce sites, sold industrial valves to buyers in Africa, and during an internship I built the real-time features of a live-streaming platform, front end and back end. Now at NJUPT I research how a vision transformer can segment something after seeing it only once, in photos, medical scans and satellite images.",
+    "I learned a lot outside class too. I tested e-commerce sites, sold industrial valves to buyers in Africa, and during an internship I built the real-time features of a live-streaming platform, front end and back end. Now at NJUPT I research how to get large vision models to segment objects they’ve never been trained on, from just one labelled example and without retraining.",
     "Maridali Studio is my own practice. I take products from the first sketch to something running for real, and many of them use language models. I use AI coding tools every day, but I still write and review the important parts myself. Outside of all that, I’m usually somewhere with a sketchbook or a camera.",
   ],
 };
@@ -58,7 +58,7 @@ export const education = [
     years: "2025–2027",
     title: "M.S. Artificial Intelligence",
     where: "Nanjing University of Posts and Telecommunications · Nanjing",
-    note: "Expected July 2027. Research in few-shot semantic segmentation, domain generalisation and frequency-domain image analysis. Deep Learning, Computer Vision, Pattern Recognition, Advanced Machine Learning.",
+    note: "Expected July 2027. Research in few-shot image segmentation with foundation models. Deep Learning, Computer Vision, Pattern Recognition, Advanced Machine Learning.",
   },
   {
     years: "2021–2025",
@@ -130,6 +130,8 @@ import type { Look } from "@/components/specimens/species";
  */
 export type Specimen = {
   title: string;
+  /** for menus and labels, when the title is long */
+  short?: string;
   latin: string;
   kind: string;
   year: string;
@@ -150,19 +152,21 @@ export type Specimen = {
 
 export const specimens: Specimen[] = [
   {
-    title: "Few-Shot Segmentation",
+    title: "Few-Shot Image Segmentation with Foundation Models",
+    short: "Few-Shot Segmentation",
     toy: "segment",
     featured: true,
     latin: "Paucis exemplis",
     kind: "Research · NJUPT",
     year: "Since 2025",
-    summary: "My master’s research: getting a vision transformer to segment new things from one or five examples.",
+    summary: "Getting large vision models to segment objects they’ve never been trained on, from just one labelled example and without retraining.",
     role: "Master’s research",
-    stack: ["PyTorch", "Vision Transformers", "LoRA", "Frequency-domain normalisation"],
+    stack: ["Computer Vision", "Few-Shot Learning", "Semantic Segmentation", "Foundation Models", "DINOv2", "Segment Anything (SAM)", "PyTorch", "Experimental Design"],
     notes: [
-      "I fine-tune a ViT with LoRA and frequency-domain normalisation so it holds up on very different kinds of images.",
-      "Cross-domain evaluation on natural photos (PASCAL VOC), medical scans (ISIC 2018) and satellite images (DeepGlobe).",
-      "Current baseline on PASCAL-5i: 46.50% mean 1-shot and 52.87% mean 5-shot mIoU. I’m working on beating it.",
+      "My MSc research at Nanjing University of Posts and Telecommunications looks at few-shot semantic segmentation: outlining a new kind of object in an image when the model has seen only one or a few labelled examples of it.",
+      "I build pipelines on top of large pretrained vision models (DINOv2 and Meta’s Segment Anything Model) and keep those models frozen, so nothing large is retrained.",
+      "The work does three things. It explains why a common shortcut, compressing these models into smaller trained students, loses accuracy on new classes. It makes the frozen pipeline more accurate at almost no extra cost. And it adds a lightweight learned step that improves the final output.",
+      "Every experiment had its success criteria fixed before it ran, and comparisons against published methods were run on identical test data. A journal paper is in preparation.",
     ],
     look: { warm: { h: 160, s: 0.85 }, cool: { h: -30, s: 1.2 }, base: { h: 190, s: 0.6 }, seed: 23, stretch: 1.08 },
   },

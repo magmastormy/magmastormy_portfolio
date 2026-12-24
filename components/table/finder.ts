@@ -135,7 +135,7 @@ export function makeFinder(desk: Desk) {
   words.innerHTML = `<p class="sw-a hand">You showed it one butterfly.</p>
     <p class="sw-b" role="status"></p>
     <div class="sw-c"><p>That’s my research: few-shot segmentation. A model sees one labelled example, then finds the same thing drawn, printed, pinned or painted.</p>
-    <p class="sw-d">This desk is staged. The real one works on photos, medical scans and satellite images.</p>
+    <p class="sw-d">This desk is staged. The real one builds on large pretrained vision models, DINOv2 and SAM.</p>
     <p class="sw-e"><button type="button" class="sw-go">See the research</button><button type="button" class="sw-end">put the glass down</button></p></div>`;
   root.appendChild(words);
 
