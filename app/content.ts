@@ -142,16 +142,16 @@ export type Specimen = {
   href?: string;
   /** source code */
   repo?: string;
-  /** which shelf of the collection it belongs on */
-  group: "ai" | "se";
   /** shown on the home page; the full collection lives on /projects */
   featured?: boolean;
+  /** a main project on /projects: the small thing to play with that shows its idea */
+  toy?: "segment" | "diagram" | "votes" | "focus" | "ledger";
 };
 
 export const specimens: Specimen[] = [
   {
     title: "Few-Shot Segmentation",
-    group: "ai",
+    toy: "segment",
     featured: true,
     latin: "Paucis exemplis",
     kind: "Research · NJUPT",
@@ -168,7 +168,7 @@ export const specimens: Specimen[] = [
   },
   {
     title: "Architect Pro",
-    group: "ai",
+    toy: "diagram",
     featured: true,
     latin: "Architectus clarus",
     kind: "AI tooling",
@@ -186,7 +186,7 @@ export const specimens: Specimen[] = [
   },
   {
     title: "MultiStrategy EA",
-    group: "ai",
+    toy: "votes",
     repo: "https://github.com/magmastormy/metatrader-multistrategy-ea",
     featured: true,
     latin: "Mercator consensus",
@@ -205,7 +205,6 @@ export const specimens: Specimen[] = [
   },
   {
     title: "AI-Image Detection",
-    group: "ai",
     latin: "Spectrum veritatis",
     kind: "Computer vision",
     year: "2026",
@@ -221,7 +220,7 @@ export const specimens: Specimen[] = [
   },
   {
     title: "Gates",
-    group: "se",
+    toy: "focus",
     href: "https://axiom-engineering-studio.vercel.app/work/gates-focus-enforcement",
     featured: true,
     latin: "Custos silentii",
@@ -240,7 +239,7 @@ export const specimens: Specimen[] = [
   },
   {
     title: "Mutapa",
-    group: "se",
+    toy: "ledger",
     latin: "Mutapa pecunia",
     kind: "Fintech",
     year: "2026",
@@ -257,7 +256,6 @@ export const specimens: Specimen[] = [
   },
   {
     title: "CYCi Web System",
-    group: "se",
     latin: "Communitas iuvenum",
     kind: "Platform · Lesotho",
     year: "2026",
@@ -274,7 +272,6 @@ export const specimens: Specimen[] = [
   },
   {
     title: "Forge",
-    group: "se",
     latin: "Fabrica ignea",
     kind: "Developer SaaS",
     year: "2026",
@@ -290,7 +287,6 @@ export const specimens: Specimen[] = [
   },
   {
     title: "WalletFrame",
-    group: "se",
     latin: "Crumena frugalis",
     kind: "Full-stack",
     year: "2024–2025",
@@ -306,7 +302,6 @@ export const specimens: Specimen[] = [
   },
   {
     title: "BCF Scholars",
-    group: "se",
     latin: "Scholaris aurea",
     kind: "Education",
     year: "2026",
@@ -322,7 +317,6 @@ export const specimens: Specimen[] = [
   },
   {
     title: "AfriConnect Professionals",
-    group: "se",
     latin: "Cor africanum",
     kind: "Product",
     year: "2026",
@@ -360,7 +354,3 @@ export const contact = {
 };
 
 export const featured = specimens.filter((s) => s.featured);
-export const shelves = [
-  { key: "ai", title: "AI & machine learning", items: specimens.filter((s) => s.group === "ai") },
-  { key: "se", title: "Software engineering", items: specimens.filter((s) => s.group === "se") },
-] as const;

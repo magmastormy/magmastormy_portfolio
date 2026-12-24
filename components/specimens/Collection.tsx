@@ -1,33 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { animate, stagger } from "animejs";
 import type { Specimen } from "@/app/content";
 import { paintSpecimenParts, type SpecimenParts } from "./species";
 import { dropIntoWater } from "../water/Ripples";
-
-/** Entomologist's pin: a glossy head and a shaft whose shadow falls down-right. */
-function Pin() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 40 40"
-      className="pointer-events-none absolute left-1/2 top-[47%] h-[7%] w-[7%] -translate-x-1/2 -translate-y-1/2"
-    >
-      <defs>
-        <radialGradient id="pinHead" cx="0.35" cy="0.3" r="0.75">
-          <stop offset="0" stopColor="#9a9a9a" />
-          <stop offset="0.35" stopColor="#2b2b2b" />
-          <stop offset="1" stopColor="#0c0c0c" />
-        </radialGradient>
-      </defs>
-      <line x1="20" y1="20" x2="34" y2="32" stroke="#000" strokeOpacity="0.18" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="20" cy="20" r="6.5" fill="url(#pinHead)" />
-      <circle cx="18" cy="17.6" r="1.6" fill="#fff" opacity="0.75" />
-    </svg>
-  );
-}
 
 /**
  * A specimen that is still alive: its wings hinge in 3D on the pin and slowly
@@ -78,7 +55,8 @@ function LiveSpecimen({
   );
 }
 
-function useSpecimenImages(items: Specimen[], rootRef: React.RefObject<HTMLElement | null>) {
+/** Paints each project's species, one at a time, once the page around them is near. */
+export function useSpecimenImages(items: Specimen[], rootRef: React.RefObject<HTMLElement | null>) {
   const [srcs, setSrcs] = useState<(SpecimenParts | null)[]>(() => items.map(() => null));
 
   useEffect(() => {
@@ -118,65 +96,6 @@ function useSpecimenImages(items: Specimen[], rootRef: React.RefObject<HTMLEleme
   }, [items, rootRef]);
 
   return srcs;
-}
-
-export function Collection({ items }: { items: Specimen[] }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const srcs = useSpecimenImages(items, rootRef);
-  const [open, setOpen] = useState<number | null>(null);
-  const originRef = useRef<HTMLElement | null>(null);
-
-  return (
-    <div ref={rootRef}>
-      <ul className="mt-14 grid grid-cols-1 gap-x-10 gap-y-16 sm:grid-cols-2">
-        {items.map((s, i) => (
-          <li key={s.title} data-r>
-            <button
-              type="button"
-              onClick={(e) => {
-                originRef.current = e.currentTarget.querySelector("[data-specimen]");
-                setOpen(i);
-              }}
-              className="group block w-full text-left"
-              aria-label={`Open ${s.title}`}
-            >
-              <div data-specimen className="relative mx-auto aspect-square w-[78%] max-w-[340px]">
-                {srcs[i] ? (
-                  <LiveSpecimen parts={srcs[i]!} alt={`${s.latin}, the specimen for ${s.title}`} index={i} />
-                ) : (
-                  <span className="absolute inset-0 grid place-items-center text-[10px] uppercase tracking-[0.3em] text-neutral-300">
-                    mounting…
-                  </span>
-                )}
-                {srcs[i] && <Pin />}
-              </div>
-              <div className="mt-6 text-center">
-                <p className="font-display text-[22px] italic leading-tight text-neutral-900">{s.latin}</p>
-                <p className="mt-2 text-[10px] uppercase tracking-[0.28em] text-neutral-400">
-                  {s.title} <span className="mx-1.5">·</span> {s.kind} <span className="mx-1.5">·</span> {s.year}
-                </p>
-                <p className="mx-auto mt-3 max-w-[38ch] text-[13px] leading-relaxed text-neutral-600">{s.summary}</p>
-              </div>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {/* rendered at the top of the page so no section's layering can trap it beneath the butterfly */}
-      {open !== null &&
-        createPortal(
-        <CaseStudy
-          items={items}
-          srcs={srcs}
-          index={open}
-          onIndex={setOpen}
-          origin={originRef.current}
-          onClose={() => setOpen(null)}
-        />,
-          document.body,
-        )}
-    </div>
-  );
 }
 
 /** A small living specimen at the edge of the case study: the next (or previous) project, peeking in. */
@@ -231,7 +150,8 @@ function Peek({
   );
 }
 
-function CaseStudy({
+/** One project in full, with its specimen, and its neighbours at the edges. */
+export function CaseStudy({
   items,
   srcs,
   index,
