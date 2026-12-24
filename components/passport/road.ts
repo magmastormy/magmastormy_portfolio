@@ -118,7 +118,7 @@ type Stop = {
 export const stops: Record<StopKey, Stop> = {
   lesotho: {
     title: "Lesotho",
-    body: "Technology lead at CYCi, the Christian Youth Club. I lead the technology department and the team building its website, member hub and back office.",
+    body: "I lead the four-person tech team at CYCi, Christian Youth Club International. The country management system we’re building starts its pilot here in 2027.",
     city: "LESOTHO", sub: "CYCi", color: "#1f7a8c", stamp: "hex", glyph: "diamond", at: 2.4,
     marks: [{ ll: [28.25, -29.55], box: AF, name: "Lesotho", side: "l" }],
   },
@@ -172,8 +172,8 @@ export const noteHtml = (k: PlaceKey) =>
 export const roadRows = [
   education.find((e) => e.title.startsWith("M.S.")),
   education.find((e) => e.title.startsWith("B.S.")),
-  experience.find((e) => e.title === "Technology lead"),
-  experience.find((e) => e.title === "Software engineer intern"),
+  experience.find((e) => e.where.startsWith("CYCi")),
+  experience.find((e) => e.where.startsWith("Project Antioch")),
 ]
   .filter((r): r is NonNullable<typeof r> => !!r)
   .map((r) => ({ years: r.years, title: r.title, where: r.where.split(" · ")[0] }));
