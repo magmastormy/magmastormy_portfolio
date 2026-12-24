@@ -1,0 +1,38 @@
+/* "Show it one": the masks, the dark, and what it says about itself. */
+.table-root #seg { position: absolute; inset: 0; display: none; cursor: pointer; }
+.table-root.seeing #seg { display: block; }
+.table-root .sg-dim { position: absolute; inset: -4px; background: rgb(9 11 20 / .88); }
+.table-root .sg { position: absolute; pointer-events: none; }
+.table-root .sg canvas { position: absolute; display: block; max-width: none; }
+.table-root .sg-ring { position: absolute; border-radius: 50%; border: 2px solid #8ea8ff; box-shadow: 0 0 34px #3f6bff88, inset 0 0 34px #3f6bff55; pointer-events: none; }
+.table-root .sg-note { position: absolute; translate: -50% 0; font-size: 21px; line-height: 1; color: #c9d7ff; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 6px #090b14; }
+.table-root .sg-note.sg-shown { color: #ffd98a; }
+
+.table-root #name, .table-root .tag { transition: color .5s, opacity .4s; }
+.table-root.seeing #name, .table-root.seeing .tag { opacity: 0; }
+.table-root.seeing #things { pointer-events: none; }
+.table-root #o-lamp { transition: filter .6s, opacity .6s; }
+.table-root.seeing #o-lamp { filter: brightness(.22); pointer-events: none; }
+
+.table-root #seg-words { position: fixed; z-index: 45; left: 50%; top: 49%; translate: -50% 0; width: min(620px, 92vw); text-align: center; color: #f4f1ea; pointer-events: none; }
+.table-root #seg-words[hidden] { display: none; }
+.table-root .sw-a { font-size: 25px; color: #ffd98a; animation: rise .6s .15s both; }
+.table-root .sw-b { min-height: 1.15em; font: italic 300 clamp(38px, 5vw, 72px)/1.15 var(--serif); letter-spacing: -.025em; }
+.table-root .sw-b b { font-weight: 300; color: #9db4ff; font-variant-numeric: tabular-nums; }
+.table-root .sw-c { max-width: 460px; margin: 10px auto 0; font-size: 15px; line-height: 1.55; opacity: 0; translate: 0 10px; transition: opacity .6s, translate .6s; }
+.table-root .sw-done .sw-c { opacity: 1; translate: 0 0; }
+.table-root .sw-d { margin-top: 6px; font-size: 13px; color: #b9b6c4; }
+.table-root .sw-e { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 14px; }
+.table-root .sw-done .sw-e button { pointer-events: auto; }
+.table-root .sw-go { padding: 8px 20px; border-radius: 4px; background: #f4f1ea; color: #14131a; font-size: 14px; font-weight: 500; }
+.table-root .sw-go:hover { background: #ffd98a; }
+.table-root .sw-end { font-size: 14px; color: #d7d3df; text-decoration: underline; text-underline-offset: 4px; }
+
+.table-root #t-find { right: 440px; top: 332px; rotate: -5deg; }
+
+@media (max-width: 560px) {
+  .table-root #t-find { right: auto; left: 146px; top: 880px; }
+  .table-root #t-about { left: 22px; top: 888px; }
+  .table-root #seg-words { top: auto; bottom: 0; width: 100%; padding: 60px 22px 24px; background: linear-gradient(transparent, #090b14 34%); }
+  .table-root .sw-a { font-size: 21px; }
+}

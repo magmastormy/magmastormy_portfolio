@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Prints } from "@/components/about/Prints";
+import { readPrints } from "@/components/about/readPrints";
 import { ContactFooter } from "@/components/ContactFooter";
 import { Reveal } from "@/components/Reveal";
 import { Label, Perch, column } from "@/components/ui";
@@ -34,6 +36,9 @@ function Timeline({ rows }: { rows: Row[] }) {
 }
 
 export default function About() {
+  const prints = readPrints();
+  // the photographs take a number only when there are some to show
+  const no = (n: number) => String(n + (prints.length ? 1 : 0)).padStart(2, "0");
   return (
     <main className="relative text-neutral-900">
       {/* ------------------------------------------------------------ intro */}
@@ -63,11 +68,22 @@ export default function About() {
         </Reveal>
       </section>
 
+      {/* ------------------------------------------------------ photographs */}
+      {prints.length > 0 && (
+        <section id="photographs" data-section data-label="Photographs" className="scroll-mt-16 py-12 md:py-16">
+          <Reveal className={column}>
+            <Perch />
+            <Label n="02">Photographs</Label>
+            <Prints prints={prints} />
+          </Reveal>
+        </section>
+      )}
+
       {/* -------------------------------------------------------- education */}
       <section id="education" data-section data-label="Education" className="scroll-mt-16 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
-          <Label n="02">Education</Label>
+          <Label n={no(2)}>Education</Label>
           <Timeline rows={education} />
         </Reveal>
       </section>
@@ -76,7 +92,7 @@ export default function About() {
       <section id="experience" data-section data-label="Experience" className="scroll-mt-16 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
-          <Label n="03">Experience</Label>
+          <Label n={no(3)}>Experience</Label>
           <Timeline rows={experience} />
         </Reveal>
       </section>
@@ -85,7 +101,7 @@ export default function About() {
       <section id="stack" data-section data-label="Tool stack" className="scroll-mt-16 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
-          <Label n="04">Tool stack</Label>
+          <Label n={no(4)}>Tool stack</Label>
           <dl className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {stack.map((g) => (
               <div key={g.group} data-r>
@@ -103,7 +119,7 @@ export default function About() {
       <section id="beyond" data-section data-label="Beyond code" className="relative z-10 py-12 md:py-16">
         <Reveal className={column}>
           <Perch />
-          <Label n="05">Beyond code</Label>
+          <Label n={no(5)}>Beyond code</Label>
           <dl className="mt-12 grid grid-cols-1 border-t border-neutral-200 sm:grid-cols-3 sm:gap-x-10">
             {beyond.map((b) => (
               <div key={b.k} data-r className="border-b border-neutral-200 py-6">
@@ -115,7 +131,7 @@ export default function About() {
         </Reveal>
       </section>
 
-      <ContactFooter n="06" />
+      <ContactFooter n={no(6)} />
     </main>
   );
 }

@@ -99,10 +99,9 @@ export const markup = `<nav class="sr-only" aria-label="Pages">
         <span class="tag hand" id="t-about">about me</span>
         <span class="tag hand" id="t-work">projects</span>
         <span class="tag hand" id="t-road">the road so far</span>
-        <span class="tag hand" id="t-bowl">stir it</span>
         <span class="tag hand" id="t-hello">say hello</span>
         <span class="tag hand" id="t-cv">my CV</span>
-        <span class="tag hand" id="t-draw">draw</span>
+        <span class="tag hand" id="t-find">show it one</span>
         <span class="tag hand" id="t-water"><b>tap the water</b></span>
       </nav>
 
@@ -119,7 +118,7 @@ export const markup = `<nav class="sr-only" aria-label="Pages">
     <button class="obj" id="o-lamp" aria-label="Lamp: switch between day and night"><span class="arm"></span><span class="shade"></span></button>
 
     <!-- magnifier -->
-    <div class="obj deco" id="o-loupe" aria-label="Magnifying glass. Drag it around."><span class="handle"></span><span class="lens"><span class="lens-in"></span></span><span class="rim"></span></div>
+    <div class="obj deco" id="o-loupe" role="button" tabindex="0" aria-label="Magnifying glass: show it one butterfly and it finds the rest"><span class="handle"></span><span class="lens"><span class="lens-in"></span></span><span class="rim"></span></div>
 
     <!-- the butterfly -->
     <div id="bf" aria-hidden="true"><img class="bf-sh" src="/table/hero-shadow.webp" alt="" /><div class="bf-in"><img class="w wl" src="/table/hero-wing.webp" alt="" /><img class="w wr" src="/table/hero-wing.webp" alt="" /><img class="bd" src="/table/hero-body.webp" alt="" /></div></div>

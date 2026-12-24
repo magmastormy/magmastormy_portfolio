@@ -6,6 +6,7 @@ import { startTable } from "./startTable";
 import "./table.css";
 import "../passport/passport.css";
 import "./hello.css";
+import "./finder.css";
 
 /** The home page: a naturalist's table, seen from above. */
 export function Table({ className = "" }: { className?: string }) {

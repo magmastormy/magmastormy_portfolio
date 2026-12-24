@@ -4,6 +4,7 @@ import { followSystem, isDark, setTheme } from "@/lib/theme";
 import { runSplash } from "./splash";
 import { mountBinder } from "./binder";
 import { helloCard, mountHello } from "./hello";
+import { makeFinder } from "./finder";
 import { noteHtml, roadMapSvg, roadRows, runDot, thud, type PlaceKey } from "../passport/road";
 
 /** Where "Maridali Studio" links to. Paste the address between the quotes and it becomes a link. */
@@ -16,6 +17,8 @@ export function startTable(host: HTMLElement): () => void {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
   const root = host, docEl = document.documentElement;
+  // in development React mounts twice; fresh nodes keep the first run's listeners from answering too
+  const untouched = process.env.NODE_ENV === "development" ? host.innerHTML : "";
   const quit = new AbortController();
   let dead = false;
   // everything below stops when the page is left
@@ -123,15 +126,15 @@ export function startTable(host: HTMLElement): () => void {
   const phone = () => docEl.clientWidth <= 560;
   $$(".obj").forEach((o) => {
     let st: any = null, dx = 0, dy = 0, moved = false;
-    o.addEventListener("pointerdown", (e: any) => { if (e.button || o.id === "o-bowl" || o.id === "o-lamp" || (phone() && o.id !== "o-loupe")) return; if (o.id === "o-loupe" && !lensMounted) cloneForLens(); moved = false; st = { x: e.clientX, y: e.clientY, dx, dy }; o.setPointerCapture(e.pointerId); });
+    o.addEventListener("pointerdown", (e: any) => { if (e.button || o.id === "o-bowl" || o.id === "o-lamp" || (phone() && o.id !== "o-loupe")) return; if (o.id === "o-loupe" && !lensMounted) cloneForLens(); if (o.id === "o-loupe") { finder.end(); glide++; } moved = false; dx = parseFloat(o.style.getPropertyValue("--dx")) || 0; dy = parseFloat(o.style.getPropertyValue("--dy")) || 0; st = { x: e.clientX, y: e.clientY, dx, dy }; o.setPointerCapture(e.pointerId); });
     o.addEventListener("pointermove", (e: any) => {
       if (!st) return; const mx = e.clientX - st.x, my = e.clientY - st.y; if (!moved && Math.hypot(mx, my) < 6) return;
       moved = true; o.classList.add("drag"); dx = st.dx + mx / K; dy = st.dy + my / K;
-      o.style.setProperty("--dx", dx + "px"); o.style.setProperty("--dy", dy + "px"); if (o.id === "o-loupe") lens(); if (o.id === "o-pencil") scribble();
+      o.style.setProperty("--dx", dx + "px"); o.style.setProperty("--dy", dy + "px"); if (o.id === "o-loupe") { lens(); dwell(); } if (o.id === "o-pencil") scribble();
     });
-    const up = () => { st = null; pen = null; o.classList.remove("drag"); if (moved && o.id !== "o-loupe" && lensMounted) cloneForLens(); };
+    const up = () => { if (o.id === "o-loupe" && st && moved) putDown(); st = null; pen = null; o.classList.remove("drag"); if (moved && o.id !== "o-loupe" && lensMounted) cloneForLens(); };
     o.addEventListener("pointerup", up); o.addEventListener("pointercancel", up);
-    o.addEventListener("click", (e: any) => { if (moved) { e.preventDefault(); moved = false; return; } if (o.dataset.open) open(o.dataset.open, o, 0); });
+    o.addEventListener("click", (e: any) => { if (moved) { e.preventDefault(); moved = false; return; } if (o.dataset.open) open(o.dataset.open, o, 0); if (o.id === "o-loupe") showOne(); });
     if (phone() && o.id !== "o-loupe" && o.id !== "o-bowl") o.style.touchAction = "auto";
   });
   $("#o-lamp").addEventListener("click", () => { setTheme(!isDark()); if (lensMounted) cloneForLens(); });
@@ -148,10 +151,58 @@ export function startTable(host: HTMLElement): () => void {
     $$("a,button,[tabindex]", c).forEach((n) => n.setAttribute("tabindex", "-1"));
     const l = $(".lens-in"); l.setAttribute("aria-hidden", "true"); l.style.width = W + "px"; l.style.height = H + "px"; const twin = bf0().cloneNode(true); twin.removeAttribute("id"); twin.className = "bf-twin"; l.replaceChildren(c, twin); lens();
   }
+  function glass() {
+    const o = $("#o-loupe"), dx = parseFloat(o.style.getPropertyValue("--dx")) || 0, dy = parseFloat(o.style.getPropertyValue("--dy")) || 0;
+    return { o, dx, dy, x: o.offsetLeft + dx + o.offsetWidth / 2, y: o.offsetTop + dy + o.offsetHeight / 2 };
+  }
   function lens() {
-    const o = $("#o-loupe"), cx = o.offsetLeft + parseFloat(o.style.getPropertyValue("--dx") || 0) + o.offsetWidth / 2, cy = o.offsetTop + parseFloat(o.style.getPropertyValue("--dy") || 0) + o.offsetHeight / 2;
+    const { o, x: cx, y: cy } = glass();
     $(".lens-in").style.transform = `translate(${o.offsetWidth / 2 - cx * ZOOM}px, ${o.offsetHeight / 2 - cy * ZOOM}px) scale(${ZOOM})`;
   }
+
+  /* ------------------------------------------------------------- show it one butterfly, and it finds the rest */
+  let glide = 0, resting = 0, turnNo = 0;
+  const finder = makeFinder({
+    root, scene: $("#scene"), lens: $(".lens-in"),
+    size: () => ({ K, W, H }),
+    butterfly: () => p,
+    research: () => open("work", $("#o-work"), 0),
+  });
+  /** Move the glass by itself. Resolves false if someone took hold of it first. */
+  function slide(dx: number, dy: number, ms: number) {
+    const mine = ++glide, a = glass(), t0 = performance.now();
+    return new Promise<boolean>((done) => {
+      const go = (now: number) => {
+        if (dead || mine !== glide) return done(false);
+        const t = still ? 1 : clamp((now - t0) / ms, 0, 1), e = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+        a.o.style.setProperty("--dx", a.dx + (dx - a.dx) * e + "px"); a.o.style.setProperty("--dy", a.dy + (dy - a.dy) * e + "px"); lens();
+        if (t < 1) requestAnimationFrame(go); else done(true);
+      };
+      requestAnimationFrame(go);
+    });
+  }
+  /** Lift the glass off the example, back to its own spot, so the mask can be seen. */
+  const aside = () => void slide(0, 0, 900);
+  const ready = () => !finder.on && !root.classList.contains("splashing") && !moving && veil.hidden && (!water || water.phase === "still");
+  const look = () => { const g = glass(); return ready() && finder.start(g.x, g.y); };
+  // hold it still over a butterfly, or let go over one
+  function dwell() { window.clearTimeout(resting); resting = window.setTimeout(look, 420); }
+  function putDown() { window.clearTimeout(resting); if (finder.on || look()) aside(); }
+  // a plain click: the glass goes and picks one itself, a different one each time
+  async function showOne() {
+    if (finder.on) return finder.end();
+    if (!ready()) return;
+    if (!lensMounted) cloneForLens();
+    const all = finder.survey().filter((t) => !t.live && !t.crop && (!phone() || Math.abs(t.cy - glass().y) < 420)), t = all[turnNo++ % all.length], g = glass();
+    if (!t) return;
+    if (!(await slide(g.dx + t.cx - g.x, g.dy + t.cy - g.y, 1000)) || !look()) return;
+    // goes home even if it was ended early, unless someone has picked it up
+    const mine = glide; setTimeout(() => { if (mine === glide) aside(); }, 650);
+  }
+  addEventListener("keydown", (e: any) => {
+    if (e.key === "Escape") finder.end();
+    if ((e.key === "Enter" || e.key === " ") && e.target.id === "o-loupe") { e.preventDefault(); void showOne(); }
+  });
 
   /* ------------------------------------------------------------- blue-and-white bowl, with real water */
   (async () => {
@@ -197,7 +248,8 @@ export function startTable(host: HTMLElement): () => void {
   const base: Record<string, { l: number; t: number; w: number; h: number }> = {};
   const captureBase = () => { for (const id of Object.keys(perch)) { const o = document.getElementById(id); if (o) base[id] = { l: o.offsetLeft, t: o.offsetTop, w: o.offsetWidth, h: o.offsetHeight }; } };
   captureBase();
-  const tagFor: any = { "o-about": "t-about", "o-work": "t-work", "o-road": "t-road", "o-hello": "t-hello", "o-cv": "t-cv", "o-bowl": "t-bowl" };
+  const tagFor: any = { "o-about": "t-about", "o-work": "t-work", "o-road": "t-road", "o-hello": "t-hello", "o-cv": "t-cv", "o-loupe": "t-find" };
+  $("#o-loupe").addEventListener("pointerenter", () => $("#t-find").classList.add("on")); $("#o-loupe").addEventListener("pointerleave", () => $("#t-find").classList.remove("on"));
   Object.keys(perch).forEach((id) => {
     const o = document.getElementById(id);
     o.addEventListener("pointerenter", () => { target = id; backAt = 0; if (tagFor[id]) $("#" + tagFor[id]).classList.add("on"); });
@@ -208,7 +260,7 @@ export function startTable(host: HTMLElement): () => void {
     if (dead) return;
     requestAnimationFrame(frame);
     const dt = Math.min(.033, (now - lastT) / 1000); lastT = now;
-    if (backAt && now > backAt) { target = null; backAt = 0; }
+    if (finder.on || (backAt && now > backAt)) { target = null; backAt = 0; }
     let g = home();
     const scared = water && water.phase !== "still" && water.phase !== "pool";
     if (scared) { const a = now / 620; g = { x: W / 2 + Math.cos(a) * 250, y: H * .4 + Math.sin(a * 1.7) * 120, s: 1.12, r: 0 }; }
@@ -342,8 +394,7 @@ export function startTable(host: HTMLElement): () => void {
     if (pool) water.quietly(); if (!pool && e.target.closest(".obj")) return; const [x, y] = at(e); water.drop(x, y, pool ? 13 : 8, pool ? .24 : .12);
   });
 
-  addEventListener("resize", () => { fit(); sizeDoodle(); cloneForLens(); water?.resize(); captureBase(); });
-  // The magnifier's cloned desk is built only when someone reaches for it.
+  addEventListener("resize", () => { finder.end(); fit(); sizeDoodle(); cloneForLens(); water?.resize(); captureBase(); });
   // typing "hire" anywhere (see EasterEggs) opens the letter
   addEventListener("hire", () => open("hello", $("#o-hello")));
 
@@ -351,10 +402,10 @@ export function startTable(host: HTMLElement): () => void {
   const endSplash = runSplash(
     host,
     () => ({ x: p.x * K, y: p.y * K - window.scrollY, s: (p.s * K * 400) / 1200, r: p.r, air: p.air }),
-    (real) => { root.classList.remove("splashing"); root.classList.toggle("real", real); void bootWater(); },
+    (real) => { root.classList.remove("splashing"); root.classList.toggle("real", real); void bootWater(); setTimeout(() => { if (!dead && !lensMounted) cloneForLens(); }, 900); },
     // rings under every wingbeat, strongest while it is resting above the water
     (x, y, span, air) => { if (!water || water.phase === "rush" || water.phase === "drain") return; water.drop(x, y + window.scrollY, clamp(span * .075, 9, 30), air > .25 ? .2 + .22 * air : .5); },
   );
 
-  return () => { dead = true; endSplash(); quit.abort(); unfollow(); water?.stop(); };
+  return () => { dead = true; window.clearTimeout(resting); finder.stop(); endSplash(); quit.abort(); unfollow(); water?.stop(); if (untouched) host.innerHTML = untouched; };
 }

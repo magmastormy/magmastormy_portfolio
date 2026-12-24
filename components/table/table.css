@@ -61,7 +61,6 @@ a { color: inherit; }
 
 /* pencil */
 #o-pencil { left: calc(50% - 168px); bottom: 84px; --r: -64deg; }
-&.flood #t-draw { opacity: 0; }
 .pencil { position: relative; width: 268px; height: 13px; border-radius: 3px 0 0 3px; background: linear-gradient(180deg, #ee5a3c 0 30%, #d8401f 30% 70%, #a92d12 70%); box-shadow: -4px 7px 7px rgb(var(--sh) / .22); }
 .pencil i { position: absolute; left: 100%; top: 0; width: 30px; height: 13px; background: linear-gradient(180deg, #f0d1a0, #d9ae73); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .pencil i::after { content: ""; position: absolute; right: 0; top: 0; width: 10px; height: 13px; background: #2a2725; }
@@ -178,8 +177,8 @@ h1 { font: italic 300 150px/1 var(--serif); letter-spacing: -.035em; }
 .tag { position: absolute; font-size: 25px; color: var(--ink); white-space: nowrap; pointer-events: none; transition: color .3s; }
 .tag.on { color: #d8401f; }
 #t-about { left: 330px; top: 344px; rotate: -8deg; } #t-work { right: 172px; top: 706px; rotate: 3deg; }
-#t-road { left: 34px; bottom: 352px; rotate: -11deg; } #t-bowl { left: 420px; bottom: 206px; rotate: -5deg; }
-#t-draw { left: calc(50% - 128px); bottom: 88px; rotate: -6deg; } #t-water { left: calc(50% + 236px); top: calc(45.5% + 206px); rotate: -5deg; } #t-water b { font-weight: 400; }
+#t-road { left: 34px; bottom: 352px; rotate: -11deg; }
+#t-water { left: calc(50% + 236px); top: calc(45.5% + 206px); rotate: -5deg; } #t-water b { font-weight: 400; }
 #t-hello { right: 556px; bottom: 170px; rotate: 5deg; } #t-cv { right: 92px; bottom: 172px; rotate: -6deg; }
 
 /* butterfly */
@@ -242,9 +241,6 @@ h1 { font: italic 300 150px/1 var(--serif); letter-spacing: -.035em; }
 .cb-ring { stroke: #2b2826; stroke-width: 1.9; }
 .cb-hi { stroke: #a39d94; stroke-width: .8; }
 .cb-along { font-size: 17px; fill: #4b4642; letter-spacing: .02em; animation: cb-fade 1s .9s ease both; }
-@keyframes cb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes cb-ring { from { opacity: 0; scale: .15; } to { opacity: 1; scale: 1; } }
-@keyframes cb-fade { from { opacity: 0; } to { opacity: 1; } }
 .cb-tag { position: absolute; right: 38px; top: 24px; z-index: 3; font-size: 26px; color: #4b4642; rotate: -2deg; border-bottom: 2px solid #d8401f; padding: 0 6px 2px; }
 .cb-text { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 58px 40px 30px 0; }
 .cb-text > * { margin-left: var(--ml); position: relative; }
@@ -277,11 +273,11 @@ h1 { font: italic 300 150px/1 var(--serif); letter-spacing: -.035em; }
 @media (max-width: 560px) {
   #stage { position: relative; height: calc(var(--h) * var(--k)); }
   #name { top: 330px; width: 390px; margin-left: -195px; } h1 { font-size: 66px; } .who { font-size: 11px; margin-top: 14px; } .what { font-size: 15px; padding: 0 30px; }
-  #o-lamp { right: -50px; top: -70px; width: 150px; height: 150px; } #o-film, #o-pencil, #t-draw { display: none; } #t-water { left: 26px; top: 26px; font-size: 22px; }
+  #o-lamp { right: -50px; top: -70px; width: 150px; height: 150px; } #o-film, #o-pencil { display: none; } #t-water { left: 26px; top: 26px; font-size: 22px; }
   #o-about { left: -60px; top: 500px; } #t-about { left: 250px; top: 868px; } .leaf { display: none; }
   #o-work { right: -30px; top: 950px; } #t-work { right: 250px; top: 1406px; }
   #o-road { left: 20px; bottom: auto; top: 1480px; } #t-road { left: 200px; bottom: auto; top: 1800px; }
-  #o-bowl { left: 150px; bottom: auto; top: 1860px; } #t-bowl { left: 60px; bottom: auto; top: 2040px; }
+  #o-bowl { left: 150px; bottom: auto; top: 1860px; }
   #o-cv { right: 20px; bottom: auto; top: 1500px; } #t-cv { right: 40px; bottom: auto; top: 1462px; }
   #o-hello { right: 14px; bottom: auto; top: 2140px; } #t-hello { right: 250px; bottom: auto; top: 2100px; }
   #o-loupe { right: 10px; top: 800px; width: 120px; height: 120px; }
@@ -311,3 +307,6 @@ h1 { font: italic 300 150px/1 var(--serif); letter-spacing: -.035em; }
 }
 
 }
+@keyframes cb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes cb-ring { from { opacity: 0; scale: .15; } to { opacity: 1; scale: 1; } }
+@keyframes cb-fade { from { opacity: 0; } to { opacity: 1; } }
