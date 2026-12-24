@@ -6,3 +6,6 @@ node_modules/
 .env.production.local
 .next/
 .claude/
+# written by TypeScript and Next on every run
+*.tsbuildinfo
+next-env.d.ts
