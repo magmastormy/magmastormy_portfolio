@@ -7,8 +7,9 @@ import { Label, Perch } from "@/components/ui";
 /**
  * Contact and footer in one space: a single screen of still water. Every text
  * block is a "lily pad" (data-pad): the pond keeps a calm halo around it and
- * waves bounce off it, so the words stay crisp while the water moves. The text
- * sits at the top and along the bottom edge so the middle stays open water.
+ * waves die out under it, so the words stay crisp while the water moves. The text
+ * sits at the top and on a dry shore along the bottom (data-beach), so the
+ * middle stays open water.
  */
 export function ContactFooter({ n = "04" }: { n?: string }) {
   return (
@@ -55,12 +56,12 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
         {/* open water: nothing floats here, so a few strokes of the pointer are enough to see what lies beneath */}
         <div aria-hidden="true" className="min-h-[24svh] flex-1" />
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 text-[10px] uppercase tracking-[0.22em] text-neutral-500">
-          <span data-pond-hint data-pad className="order-first w-full text-neutral-400 md:order-none md:w-auto">
+        <div data-beach className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 text-[10px] uppercase tracking-[0.22em] text-neutral-500">
+          <span data-pond-hint className="order-first w-full text-neutral-400 md:order-none md:w-auto">
             <span className="pointer-coarse:hidden">Move through the water</span>
             <span className="hidden pointer-coarse:inline">Tap the water</span>
           </span>
-          <nav data-r data-pad aria-label="Elsewhere" className="flex flex-wrap gap-x-6 gap-y-2 text-neutral-700">
+          <nav data-r aria-label="Elsewhere" className="flex flex-wrap gap-x-6 gap-y-2 text-neutral-700">
             {contact.links.map((l) => (
               <a
                 key={l.label}
@@ -73,10 +74,10 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
               </a>
             ))}
           </nav>
-          <span data-r data-pad>
+          <span data-r>
             Nanjing · <LocalTime />
           </span>
-          <a data-pad href="#" className="transition-colors hover:text-neutral-900">
+          <a href="#" className="transition-colors hover:text-neutral-900">
             Back to top ↑
           </a>
         </div>
