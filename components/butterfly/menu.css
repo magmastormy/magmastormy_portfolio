@@ -1,0 +1,66 @@
+/* .bmenu is a point: the middle of the butterfly. Everything hangs from it. */
+.bmenu { --span: 84px; position: fixed; z-index: 45; right: 78px; top: 84px; width: 0; height: 0; font-family: var(--font-inter), system-ui, sans-serif; transition: opacity .4s, visibility .4s; }
+/* reading pages: it waits where the living butterfly will land */
+@media (min-width: 768px) { body:not(:has(.table-root)) .bmenu:not([data-carried]) { --span: 128px; right: calc(max(0px, 50vw - 576px) + 128px); top: 137px; } }
+/* carried by the living butterfly, which sets the transform */
+.bmenu[data-carried] { left: 0; top: 0; right: auto; }
+
+.bmenu-btn { position: absolute; left: calc(var(--span) * -.6); top: calc(var(--span) * -.5); width: calc(var(--span) * 1.2); padding: var(--span) 0 0; display: flex; justify-content: center; cursor: pointer; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
+.bmenu-btn:focus-visible { outline: none; }
+.bmenu-btn:focus-visible .bmenu-tag { outline: 2px solid #1b3bff; outline-offset: 3px; }
+
+.bmenu-tag { display: flex; align-items: center; gap: 9px; padding: 11px 15px; border-radius: 3px; background: #1b1917; color: #fdfbf6; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; box-shadow: -1px 2px 3px rgb(38 28 18 / .28), -5px 9px 18px rgb(38 28 18 / .2); transition: background .25s; }
+.dark .bmenu-tag { background: #ece0c8; color: #1b1917; box-shadow: -5px 9px 20px rgb(0 0 0 / .5); }
+@media (hover: hover) { .bmenu-btn:hover .bmenu-tag { background: #d8401f; } .dark .bmenu-btn:hover .bmenu-tag { background: #fff6e2; } }
+.bmenu-tag i { position: relative; width: 15px; height: 8px; }
+.bmenu-tag i::before, .bmenu-tag i::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: currentColor; transition: translate .25s, rotate .25s; }
+.bmenu-tag i::before { top: 0; } .bmenu-tag i::after { bottom: 0; }
+.bmenu[data-open] .bmenu-tag i::before { translate: 0 3px; rotate: 45deg; }
+.bmenu[data-open] .bmenu-tag i::after { translate: 0 -3px; rotate: -45deg; }
+
+.bmenu-fly { position: absolute; left: calc(var(--span) * .1); top: 0; width: var(--span); height: var(--span); rotate: -8deg; transition: opacity .3s; }
+.bmenu-fly img { position: absolute; top: 0; height: 100%; max-width: none; }
+.bmenu-fly .l { left: 0; width: 50%; transform-origin: 100% 50%; animation: bmenu-wing 3.4s ease-in-out infinite; }
+.bmenu-fly .r { left: 0; width: 50%; transform-origin: 100% 50%; transform: scaleX(-1); animation: bmenu-wing-r 3.4s ease-in-out infinite; }
+.bmenu-fly .b { left: 0; width: 100%; }
+.bmenu[data-live] .bmenu-fly { opacity: 0; transition: none; }
+@keyframes bmenu-wing { 0%, 55%, 100% { transform: scaleX(1); } 66%, 86% { transform: scaleX(.6); } 76% { transform: scaleX(.92); } }
+@keyframes bmenu-wing-r { 0%, 55%, 100% { transform: scaleX(-1); } 66%, 86% { transform: scaleX(-.6); } 76% { transform: scaleX(-.92); } }
+
+.bmenu-panel { position: absolute; top: var(--top, 0); right: calc(var(--span) * .62 + 10px); width: 256px; padding: 18px 24px 16px; border-radius: 3px; background: #fdfbf6; color: #1b1917; box-shadow: -1px 1px 2px rgb(38 28 18 / .18), -14px 24px 48px rgb(38 28 18 / .24); visibility: hidden; opacity: 0; translate: 12px 0; transition: opacity .2s, translate .35s cubic-bezier(.2, .8, .2, 1), visibility .2s; }
+/* the gap between tag and card still counts as being on the menu */
+.bmenu-panel::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 40px; }
+.bmenu[data-open] .bmenu-panel { visibility: visible; opacity: 1; translate: none; }
+.dark .bmenu-panel { background: #221e1a; color: #f2ebdf; box-shadow: 0 0 0 1px rgb(242 235 223 / .1), -14px 24px 48px rgb(0 0 0 / .55); }
+.bmenu-panel ul { list-style: none; margin: 0; padding: 0; }
+.bmenu-panel .page { display: inline-block; padding: 7px 0; font: 300 27px/1.15 var(--font-fraunces), Georgia, serif; background: linear-gradient(#d8401f, #d8401f) 0 calc(100% - 5px) / 0 2px no-repeat; transition: background-size .3s; }
+.bmenu-panel .page:hover, .bmenu-panel .page[aria-current] { background-size: 100% 2px; }
+.bmenu-panel .secs { margin: 4px 0 8px; }
+.bmenu-panel .secs button { position: relative; display: block; width: 100%; padding: 6px 0 6px 18px; text-align: left; font-size: 14px; line-height: 1.35; color: #6a625a; cursor: pointer; transition: color .2s; }
+.bmenu-panel .secs button::before { content: ""; position: absolute; left: 2px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #cfc7bb; }
+.bmenu-panel .secs button:hover, .bmenu-panel .secs [aria-current] { color: #1b1917; }
+.bmenu-panel .secs [aria-current]::before { background: #d8401f; }
+.dark .bmenu-panel .secs button { color: #b5aa9b; } .dark .bmenu-panel .secs button::before { background: #5b534a; }
+.dark .bmenu-panel .secs button:hover, .dark .bmenu-panel .secs [aria-current] { color: #f2ebdf; } .dark .bmenu-panel .secs [aria-current]::before { background: #ef6a48; }
+.bmenu-panel .theme { display: flex; gap: 10px; width: 100%; margin-top: 10px; padding: 13px 0 3px; border-top: 1px solid rgb(120 105 90 / .28); font-size: 14px; color: inherit; cursor: pointer; }
+.bmenu-panel a:focus-visible, .bmenu-panel button:focus-visible { outline: 2px solid #1b3bff; outline-offset: 3px; }
+.dark .bmenu-panel :focus-visible, .dark .bmenu-btn:focus-visible .bmenu-tag { outline-color: #9db0ff; }
+.bmenu-scrim { display: none; }
+
+/* phones: always in the bottom right corner, under the thumb */
+@media (max-width: 767.98px) {
+  .bmenu, .bmenu[data-carried] { --span: 66px; left: auto; top: auto; right: 58px; bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .bmenu-panel { top: auto; bottom: calc(var(--span) * .5 + 12px); right: -44px; width: min(290px, calc(100vw - 28px)); max-height: calc(100svh - 160px); overflow-y: auto; translate: 0 14px; }
+  .bmenu-panel::after { display: none; }
+  .bmenu-scrim { display: block; position: fixed; inset: 0; background: rgb(20 16 12 / .38); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+  .bmenu[data-open] .bmenu-scrim { opacity: 1; visibility: visible; }
+  .bmenu-tag { padding: 13px 16px; }
+  /* "drain" is what matters while the desk is under water */
+  body:has(.table-root.flood) .bmenu { opacity: 0; visibility: hidden; }
+}
+
+/* the desk puts it away during the opening, behind an open page, and while the glass is looking */
+body:has(.table-root.splashing) .bmenu, body:has(.table-root.away) .bmenu, body:has(.table-root.seeing) .bmenu { opacity: 0; visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) { .bmenu, .bmenu *, .bmenu *::before, .bmenu *::after { animation: none !important; transition: none !important; } }
+@media print { .bmenu { display: none; } }

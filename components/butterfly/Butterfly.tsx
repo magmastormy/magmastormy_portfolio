@@ -1,17 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { animate, createTimeline, createTimer, stagger } from "animejs";
-import { nav } from "@/app/content";
 import { BODY_BOX, bodySVG, forewingSVG, hindwingSVG } from "./art";
 import { paint } from "./rasterize";
 import { WingBeat } from "./wingbeat";
 import { dropIntoWater } from "../water/Ripples";
-import { emitFlight, flight as perchState, placeFor } from "./flight";
+import { carried, emitFlight, flight as perchState, placeFor } from "./flight";
 import { introSeen, markIntroSeen, visits } from "@/lib/visits";
-import { followSystem, onTheme, setTheme } from "@/lib/theme";
+import { onTheme } from "@/lib/theme";
 import type { ButterflyScene } from "./scene";
 
 type Pose = { x: number; y: number; s: number; r: number };
@@ -74,107 +72,36 @@ export function Butterfly() {
   homeRef.current = isHome;
 
   const hostRef = useRef<HTMLDivElement>(null);
-  const hitRef = useRef<HTMLButtonElement>(null);
-  const ringRef = useRef<HTMLSpanElement>(null);
   const hintRef = useRef<HTMLSpanElement>(null);
-  const menuRef = useRef<HTMLElement>(null);
   const revealRef = useRef<(() => void) | null>(null);
   const landedRef = useRef(false);
 
-  /* ---- the menu the butterfly carries ---- */
-  const [open, setOpen] = useState(false);
-  // Day / Night
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    const stopFollowing = followSystem();
-    const stopWatching = onTheme(setDark);
-    return () => {
-      stopFollowing();
-      stopWatching();
-    };
-  }, []);
-  // the current page's sections, for the menu's "you are here"
-  const [secs, setSecs] = useState<string[]>([]);
-  const [activeSec, setActiveSec] = useState(-1);
-  const readSections = useCallback(
-    () => setSecs(Array.from(document.querySelectorAll<HTMLElement>("[data-section]")).map((el) => el.dataset.label ?? "")),
-    [],
-  );
-  const goToSection = useCallback((i: number) => {
-    const el = document.querySelectorAll<HTMLElement>("[data-section]")[i];
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior: reduce ? "auto" : "smooth" });
-    setOpen(false);
-  }, []);
-  const openRef = useRef(false);
-  openRef.current = open;
-  const closeTimer = useRef(0);
   // easter egg: press and hold the butterfly and it follows your cursor for a while
   const follow = useRef({ active: false, until: 0 });
-  const holdTimer = useRef(0);
-  const swallowClick = useRef(false);
-  const show = useCallback(() => {
-    if (follow.current.active) return;
-    window.clearTimeout(closeTimer.current);
-    setOpen(true);
-  }, []);
-  const startHold = useCallback(() => {
-    window.clearTimeout(holdTimer.current);
-    holdTimer.current = window.setTimeout(() => {
+  useEffect(() => {
+    carried.onHold = () => {
       follow.current = { active: true, until: performance.now() + 15000 };
-      swallowClick.current = true;
-      setOpen(false);
       // the next press anywhere lets it go home
       const release = () => {
         follow.current.active = false;
         window.removeEventListener("pointerdown", release, true);
       };
       window.setTimeout(() => window.addEventListener("pointerdown", release, true), 0);
-    }, 650);
-  }, []);
-  const cancelHold = useCallback(() => window.clearTimeout(holdTimer.current), []);
-  const hideSoon = useCallback(() => {
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setOpen(false), 320);
+    };
+    return () => {
+      carried.onHold = null;
+    };
   }, []);
 
-  // unfold / fold the menu items
+  // when arriving home after the intro, show the splash text
   useEffect(() => {
-    const menu = menuRef.current;
-    if (!menu) return;
-    const items = menu.querySelectorAll("li");
-    menu.style.pointerEvents = open ? "auto" : "none";
-    animate(items, open
-      ? { opacity: [0, 1], x: [14, 0], duration: 700, delay: stagger(55), ease: "outExpo" }
-      : { opacity: 0, x: 8, duration: 220, ease: "inQuad" });
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  useEffect(() => {
-    if (open) readSections();
-  }, [open, readSections]);
-  useEffect(() => {
-    const id = window.setTimeout(readSections, 300);
-    return () => window.clearTimeout(id);
-  }, [pathname, readSections]);
-
-  // close on navigation; when arriving home after the intro, show the splash text
-  useEffect(() => {
-    setOpen(false);
     if (isHome && landedRef.current) revealRef.current?.();
   }, [pathname, isHome]);
 
   useEffect(() => {
     const host = hostRef.current;
-    const hit = hitRef.current;
-    const ring = ringRef.current;
     const hint = hintRef.current;
-    const menu = menuRef.current;
-    if (!host || !hit || !ring || !hint || !menu) return;
+    if (!host || !hint) return;
 
     let disposed = false;
     let cleanup: (() => void) | undefined;
@@ -303,13 +230,15 @@ export function Butterfly() {
       const startle = { until: 0, ox: 0, oy: 0 };
       /* perch targets are expensive to measure, so they are re-measured only
          when scrolling/resizing settles, not every animation frame. */
-      const perchCache = { list: [] as HTMLElement[], rects: [] as DOMRect[], measured: 0 };
+      const perchCache = { list: [] as HTMLElement[], rects: [] as DOMRect[], tag: null as { x: number; y: number } | null, measured: 0 };
       const refreshPerches = () => {
         perchCache.list = Array.from(document.querySelectorAll<HTMLElement>("[data-section]"));
         perchCache.rects = perchCache.list.map((el) => {
           const a = el.querySelector<HTMLElement>("[data-perch]");
           return a ? a.getBoundingClientRect() : el.getBoundingClientRect();
         });
+        const tag = vw < 768 ? carried.anchor?.getBoundingClientRect() : null;
+        perchCache.tag = tag ? { x: tag.left, y: tag.top } : null;
         perchCache.measured = performance.now();
       };
       let nextPerchRefresh = 0;
@@ -320,9 +249,11 @@ export function Butterfly() {
       };
       const restless = { until: 0, next: 0, ox: 0, oy: 0 };
       let lastBusy = performance.now();
-      // arriving at a stop: the caption under it briefly names the place, then reads "Menu" again
+      // the menu's tag glides to each perch; the butterfly may wander, the tag doesn't
+      const hung = { x: 0, y: 0, init: false };
+      // arriving at a stop: a caption under the tag briefly names the place
       let announced = "";
-      let caption = "Menu";
+      let caption = "";
       let pendingCaption: string | null = null;
       let captionSwapAt = 0;
       let captionBackAt = Infinity;
@@ -342,12 +273,9 @@ export function Butterfly() {
       let prevVelSign = 0;
       let airborne = false;
       let idle = false;
-      let lastSec = -2;
       // frame-time probe for the first seconds (to catch slow machines the heuristics missed)
       let probeSum = 0;
       let probeN = 0;
-      let menuH = 0; // measured occasionally (reading layout every frame would be costly)
-      let menuMeasureAt = 0; // nothing much moving: draw at half rate
 
       const render = (fixedDt?: number) => {
         const now = performance.now();
@@ -384,11 +312,6 @@ export function Butterfly() {
         const rects = perchCache.rects;
         const vh45 = vh * 0.45;
         const idx = Math.max(0, rects.findLastIndex((r) => r.top <= vh45));
-        const liveIdx = m > 0.5 ? rects.findLastIndex((r) => r.top <= vh45) : -1;
-        if (liveIdx !== lastSec) {
-          lastSec = liveIdx;
-          setActiveSec(liveIdx);
-        }
         let px = vw - pad - span * 0.5;
         // keep it clear of the top edge so its menu has room above and below
         const minY = Math.max(pad, vw < 768 ? 24 : 72) + span * 0.5;
@@ -398,13 +321,23 @@ export function Butterfly() {
           px = ar.left + ar.width / 2;
           py = clamp(ar.top + ar.height / 2, minY, vh * 0.42);
         }
+        // phones: it always sits on the menu's tag, in the corner
+        const phone = vw < 768;
+        if (phone && perchCache.tag) {
+          px = perchCache.tag.x;
+          py = perchCache.tag.y;
+        } else if (carried.open && hung.init) {
+          // it holds still while its menu is being read
+          px = hung.x;
+          py = hung.y;
+        }
 
         // startled by a quick cursor nearby: dart away, then come back
         const dx = pointer.px - spring.x;
         const dy = pointer.py - spring.y;
         const near = Math.hypot(dx, dy);
         // (only a quick flick does it, and never while its menu is open)
-        if (!reduce && !openRef.current && !follow.current.active && m > 0.6 && now > startle.until && near < span * 1.3 && pointer.speed > 1400) {
+        if (!reduce && !carried.open && !follow.current.active && m > 0.6 && now > startle.until && near < span * 1.3 && pointer.speed > 1400) {
           const away = Math.atan2(-dy, -dx) + (Math.random() - 0.5) * 1.2;
           const dist = span * 1.4 + 60 + Math.random() * 120;
           startle.ox = Math.cos(away) * dist;
@@ -422,13 +355,13 @@ export function Butterfly() {
         const following = fol.active && m > 0.6;
         const busy =
           following ||
-          openRef.current || startled || near < span * 1.6 || scrolling > 0.05 || !!document.querySelector('[aria-modal="true"]');
+          carried.open || startled || near < span * 1.6 || scrolling > 0.05 || !!document.querySelector('[aria-modal="true"]');
         if (busy) {
           lastBusy = now;
           if (visit.el) endVisit();
         }
         // visit a specimen in the collection; it flutters once in greeting
-        if (!visit.el && !reduce && m > 0.9 && st.land > 0.9 && now - lastBusy > 7000 && now > nextErrand && label !== "Contact") {
+        if (!phone && !visit.el && !reduce && m > 0.9 && st.land > 0.9 && now - lastBusy > 7000 && now > nextErrand && label !== "Contact") {
           const nearby = Array.from(document.querySelectorAll<HTMLElement>("[data-specimen]")).filter((el) => {
             const r = el.getBoundingClientRect();
             return r.width > 0 && r.top > 90 && r.bottom < vh - 30;
@@ -458,7 +391,7 @@ export function Butterfly() {
           if (now > visit.until || r.bottom < 0 || r.top > vh) endVisit();
         }
         // at the last stop it never quite settles: next stop?
-        if (!reduce && label === "Contact" && m > 0.9 && !busy && now > restless.until && now > restless.next) {
+        if (!phone && !reduce && label === "Contact" && m > 0.9 && !busy && now > restless.until && now > restless.next) {
           restless.ox = (Math.random() - 0.5) * span * 0.9;
           restless.oy = -span * (0.35 + Math.random() * 0.45);
           restless.until = now + 1300;
@@ -501,8 +434,8 @@ export function Butterfly() {
         const stopKey = `${window.location.pathname}:${idx}`;
         if (m > 0.9 && st.land > 0.9 && activity < 0.15 && !visiting && stopKey !== announced) {
           announced = stopKey;
-          // no room beside the butterfly on phones: it just keeps saying "Menu"
-          const place = vw < 768 ? null : placeFor(idx, list.length);
+          // no room beside the butterfly on phones
+          const place = phone ? null : placeFor(idx, list.length);
           if (place) {
             setCaption(place, now);
             captionBackAt = now + 3400;
@@ -510,7 +443,7 @@ export function Butterfly() {
         }
         if (now > captionBackAt) {
           captionBackAt = Infinity;
-          setCaption("Menu", now);
+          setCaption("", now);
         }
         // touched down beside a section: ripple
         if (m > 0.6) {
@@ -526,7 +459,7 @@ export function Butterfly() {
         /* ---- how "airborne" it is ---- */
         const introF = 1 - st.land;
         const f = Math.max(introF * introF * (3 - 2 * introF), activity * 0.9, hover * 0.16);
-        idle = f < 0.04 && !openRef.current && Math.abs(read - readTarget) < 0.002;
+        idle = f < 0.04 && !carried.open && Math.abs(read - readTarget) < 0.002;
 
         /* ---- wingbeat ---- */
         const { fore: aF, hind: aH } = reduce ? { fore: 4, hind: 4 } : wings.step(dt, f, Math.max(m, st.card * 0.75));
@@ -623,21 +556,27 @@ export function Butterfly() {
           shadow: lerp(lerp(0.2, 0.26, m), 0.13, f),
         });
 
-        /* ---- the butterfly is the navbar: ring + "menu" hint, hover target, menu ---- */
+        /* ---- the butterfly is the navbar: it brings the menu's tag along ---- */
         const live = m > 0.6 && st.land > 0.9;
-        const isOpen = openRef.current;
-        hit.style.display = live ? "block" : "none";
-        if (!live && isOpen) setOpen(false);
-        const box = span * 1.2;
-        hit.style.width = hit.style.height = `${box}px`;
-        hit.style.transform = `translate3d(${x - box / 2}px, ${y - box / 2}px, 0)`;
-
-        // a hairline ring breathes around it so it reads as something you can touch
-        const ringD = span * 1.28;
-        ring.style.width = ring.style.height = `${ringD}px`;
-        ring.style.transform = `translate3d(${x - ringD / 2}px, ${y - ringD / 2}px, 0)`;
-        ring.style.opacity = String(live ? (isOpen ? 0 : clamp(1 - activity * 1.5, 0, 1)) : 0);
-        hint.style.transform = `translate3d(${x}px, ${y + ringD / 2 + 10}px, 0) translateX(-50%)`;
+        const tag = carried.anchor;
+        if (tag && live) {
+          tag.dataset.live = "";
+          if (phone) {
+            delete tag.dataset.carried;
+            tag.style.transform = "";
+            tag.style.removeProperty("--span");
+            hung.init = false;
+          } else {
+            const k = hung.init ? Math.min(1, dt * 5) : 1;
+            hung.x += (px - hung.x) * k;
+            hung.y += (py - hung.y) * k;
+            hung.init = true;
+            tag.dataset.carried = "";
+            tag.style.setProperty("--span", `${Math.round(span)}px`);
+            tag.style.transform = `translate3d(${hung.x}px, ${hung.y}px, 0)`;
+          }
+        }
+        hint.style.transform = `translate3d(${hung.x}px, ${hung.y + span / 2 + 50}px, 0) translateX(-50%)`;
         // caption cross-fade: dip out, swap the words, rise back in
         let dip = clamp((now - captionSwapAt) / 260, 0, 1);
         if (pendingCaption !== null) {
@@ -650,23 +589,7 @@ export function Butterfly() {
             dip = 0;
           }
         }
-        const isPlace = caption !== "Menu";
-        hint.style.opacity = String(
-          live ? (isOpen ? 0 : isPlace ? 0.85 : 0.55 + hover * 0.45) * clamp(1 - activity * 1.5, 0, 1) * dip : 0,
-        );
-
-        // the menu unfolds beside it, on whichever side has room, and never off-screen
-        if (now > menuMeasureAt) {
-          menuH = menu.offsetHeight || menuH;
-          menuMeasureAt = now + 500;
-        }
-        const leftSide = x > vw * 0.5;
-        const edge = 40;
-        const top = clamp(y - menuH / 2, edge, Math.max(edge, vh - menuH - edge));
-        menu.style.transform = leftSide
-          ? `translate3d(${x - span * 0.72}px, ${top}px, 0) translateX(-100%)`
-          : `translate3d(${x + span * 0.72}px, ${top}px, 0)`;
-        menu.dataset.side = leftSide ? "left" : "right";
+        hint.style.opacity = String(live && caption && !carried.open ? 0.85 * clamp(1 - activity * 1.5, 0, 1) * dip : 0);
         emitFlight();
       };
 
@@ -775,6 +698,13 @@ export function Butterfly() {
         stopSceneTheme();
         scene.dispose();
         canvas.remove();
+        const tag = carried.anchor;
+        if (tag) {
+          delete tag.dataset.live;
+          delete tag.dataset.carried;
+          tag.style.transform = "";
+          tag.style.removeProperty("--span");
+        }
       };
       if (disposed) cleanup();
     })().catch((err) => console.error("[butterfly] failed to start", err));
@@ -787,131 +717,12 @@ export function Butterfly() {
 
   return (
     <div ref={hostRef} className="pointer-events-none fixed inset-0 z-20">
-      {/* a breathing hairline ring + "menu": the butterfly is something you can touch */}
-      <span ref={ringRef} aria-hidden="true" className="absolute left-0 top-0 opacity-0">
-        <span className="block h-full w-full animate-[breathe_3.6s_ease-in-out_infinite] rounded-full border border-neutral-900/20" />
-      </span>
+      {/* where in the journey this stop is, said once under the menu's tag */}
       <span
         ref={hintRef}
         aria-hidden="true"
         className="absolute left-0 top-0 whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.34em] text-neutral-500 opacity-0"
-      >
-        Menu
-      </span>
-
-      <button
-        ref={hitRef}
-        type="button"
-        onPointerEnter={(e) => e.pointerType === "mouse" && show()}
-        onPointerLeave={(e) => e.pointerType === "mouse" && hideSoon()}
-        onPointerDown={startHold}
-        onPointerUp={cancelHold}
-        onPointerCancel={cancelHold}
-        onClick={() => {
-          if (swallowClick.current) {
-            swallowClick.current = false;
-            return;
-          }
-          if (open) setOpen(false);
-          else show();
-        }}
-        onFocus={show}
-        className="pointer-events-auto absolute left-0 top-0 hidden cursor-pointer rounded-full focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-neutral-400"
-        aria-label={open ? "Close menu" : "Open menu"}
-        aria-expanded={open}
-        aria-controls="butterfly-menu"
       />
-
-      <nav
-        ref={menuRef}
-        id="butterfly-menu"
-        aria-label="Butterfly menu"
-        onPointerEnter={show}
-        onPointerLeave={hideSoon}
-        className="group/menu absolute left-0 top-0"
-        style={{ pointerEvents: "none" }}
-      >
-        <ul className="flex flex-col gap-3 py-4 group-data-[side=left]/menu:items-end group-data-[side=right]/menu:items-start">
-          {nav.map((item) => {
-            const here = item.href === pathname;
-            return (
-              <li key={item.href} className="opacity-0">
-                <Link
-                  href={item.href}
-                  onClick={(e) => {
-                    // already here: "Home" etc. glide back to the top
-                    if (here) {
-                      e.preventDefault();
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }
-                    setOpen(false);
-                  }}
-                  onBlur={hideSoon}
-                  onFocus={show}
-                  aria-current={here ? "page" : undefined}
-                  className="group/link flex items-center gap-3 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-400 [text-shadow:0_0_12px_var(--halo),0_0_6px_var(--halo),0_0_2px_var(--halo)] transition-colors hover:text-neutral-950 aria-[current=page]:text-neutral-950"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-px w-0 bg-neutral-900 transition-all duration-500 group-hover/link:w-6 group-aria-[current=page]/link:w-6"
-                  />
-                  {item.label}
-                </Link>
-
-                {/* you are here: this page's sections, with the route's dots */}
-                {here && secs.length > 0 && (
-                  <ul aria-label={`${item.label} sections`} className="mb-1 mt-3 flex flex-col gap-2 group-data-[side=left]/menu:items-end group-data-[side=right]/menu:items-start">
-                    {secs.map((label, i) => {
-                      const current = i === activeSec;
-                      const passed = i < activeSec;
-                      return (
-                        <li key={label + i}>
-                          <button
-                            type="button"
-                            onClick={() => goToSection(i)}
-                            onBlur={hideSoon}
-                            onFocus={show}
-                            aria-current={current ? "location" : undefined}
-                            className={`flex items-center gap-2.5 whitespace-nowrap text-[10px] tracking-[0.16em] [text-shadow:0_0_12px_var(--halo),0_0_6px_var(--halo)] transition-colors hover:text-neutral-900 group-data-[side=left]/menu:flex-row-reverse ${
-                              current ? "text-neutral-900" : "text-neutral-400"
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`block h-[7px] w-[7px] rounded-full border transition-all ${
-                                current
-                                  ? "border-neutral-900 bg-neutral-900 ring-2 ring-neutral-900/15"
-                                  : passed
-                                    ? "border-neutral-500 bg-neutral-500"
-                                    : "border-neutral-300 bg-white"
-                              }`}
-                            />
-                            {label}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-          {/* Day / Night */}
-          <li className="mt-3 opacity-0">
-            <button
-              type="button"
-              onClick={() => setTheme(!dark)}
-              onBlur={hideSoon}
-              onFocus={show}
-              aria-label={dark ? "Switch to day" : "Switch to night"}
-              className="flex items-center gap-2 whitespace-nowrap text-[10px] uppercase tracking-[0.3em] text-neutral-400 [text-shadow:0_0_12px_var(--halo),0_0_6px_var(--halo)] transition-colors hover:text-neutral-900"
-            >
-              <span aria-hidden="true">{dark ? "☀" : "☾"}</span>
-              {dark ? "Day" : "Night"}
-            </button>
-          </li>
-        </ul>
-      </nav>
     </div>
   );
 }

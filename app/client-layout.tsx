@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { Butterfly } from "@/components/butterfly/Butterfly";
 import { EasterEggs } from "@/components/EasterEggs";
 import { Ripples } from "@/components/water/Ripples";
+import { Menu } from "@/components/butterfly/Menu";
 import { Route } from "@/components/butterfly/Route";
-import { SiteNav } from "@/components/SiteNav";
 import { VisitAnalytics } from "@/components/VisitAnalytics";
 import "./globals.css";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -39,8 +39,8 @@ export function ClientLayout({
         <EasterEggs />
         {/* anonymous, cookie-free page views (Vercel); personal ?ref= links show per company */}
         <VisitAnalytics />
-        {/* the visible way between pages, on every page */}
-        <SiteNav />
+        {/* the way between pages, on every page */}
+        <Menu />
         {reading && (
           <>
             {/* the page is still water: things that land on it make ripples */}

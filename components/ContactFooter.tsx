@@ -17,7 +17,7 @@ export function ContactFooter({ n = "04" }: { n?: string }) {
       {/* the water reaches up behind the previous section so ripples fade out softly */}
       <Pond className="pointer-events-none absolute inset-x-0 bottom-0 top-[-20svh] z-0 md:top-[-45svh]" />
 
-      <Reveal className="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col gap-8 px-6 pb-24 pt-10 md:px-12 md:pr-64 md:py-12">
+      <Reveal className="relative z-10 mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col gap-8 px-6 pb-36 pt-10 md:px-12 md:pr-64 md:py-12">
         <Perch />
         <div data-pad className="self-start">
           <Label n={n}>Contact</Label>

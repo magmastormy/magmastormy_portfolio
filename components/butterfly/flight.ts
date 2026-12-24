@@ -40,3 +40,15 @@ export function placeFor(index: number, count: number): string | null {
   const prevAt = index === 0 ? -1 : k <= 1 ? 0 : Math.round(((index - 1) * (JOURNEY.length - 1)) / (k - 1));
   return at === prevAt ? null : JOURNEY[at]; // a place is announced only the first time it is reached
 }
+
+/**
+ * The site menu hangs from the butterfly. The menu is plain HTML that works on
+ * its own; when the living butterfly is awake it lands on it (phones) or
+ * carries it from section to section (larger screens).
+ */
+export const carried = {
+  open: false,
+  anchor: null as HTMLElement | null,
+  /** press and hold with a mouse: the butterfly follows the cursor for a while */
+  onHold: null as (() => void) | null,
+};

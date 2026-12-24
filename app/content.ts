@@ -31,8 +31,8 @@ export const about = {
 };
 
 /**
- * The pages, for the nav on every page and for the butterfly's menu. Under the
- * page you're on, the butterfly also lists that page's sections.
+ * The pages, for the butterfly's menu. Under the page you're on it also lists
+ * that page's sections.
  */
 export const nav = [
   { label: "Home", href: "/" },
