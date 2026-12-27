@@ -1,8 +1,10 @@
 /* .bmenu is a point: the middle of the butterfly. Everything hangs from it. */
 .bmenu { --span: 62px; --ground: #fdfdfc; --pen: #1b1917; position: fixed; z-index: 45; right: 64px; top: 72px; width: 0; height: 0; font-family: var(--font-inter), system-ui, sans-serif; transition: opacity .4s, visibility .4s; }
 .dark .bmenu { --ground: #171310; --pen: #f2ebdf; }
+/* the desk is lit by its lamp at night, so its tag stays paper */
+.dark body:has(.table-root) .bmenu { --ground: #fbeed3; --pen: #1b1917; }
 /* reading pages: it waits where the living butterfly will land */
-@media (min-width: 768px) { body:not(:has(.table-root)) .bmenu:not([data-carried]) { --span: 128px; right: calc(max(0px, 50vw - 576px) + 128px); top: 137px; } }
+@media (min-width: 768px) { body:not(:has(.table-root, .draw-root)) .bmenu:not([data-carried]) { --span: 128px; right: calc(max(0px, 50vw - 43rem) + 128px); top: 137px; } }
 /* carried by the living butterfly, which sets the transform */
 .bmenu[data-carried] { left: 0; top: 0; right: auto; }
 
@@ -10,8 +12,8 @@
 .bmenu-btn:focus-visible { outline: none; }
 .bmenu-btn:focus-visible .bmenu-tag { outline: 2px solid #1b3bff; outline-offset: 3px; }
 
-/* a word in the same hand as the desk's labels; the page's own colour fades out behind it so it reads over anything */
-.bmenu-tag { display: flex; align-items: center; gap: 7px; margin-top: 3px; padding: 1px 6px; border-radius: 8px; background: var(--ground); box-shadow: 0 0 7px 5px var(--ground); color: var(--pen); font: 400 20px/1.2 var(--font-hand), "Segoe Print", cursive; white-space: nowrap; transition: color .2s; }
+/* a collector's paper tag, with the word in the same hand as the desk's labels */
+.bmenu-tag { display: flex; align-items: center; gap: 7px; margin-top: 2px; padding: 3px 11px 2px; border-radius: 2px; rotate: -2deg; background: var(--ground); box-shadow: 0 0 0 1px rgb(120 105 90 / .16), -2px 4px 7px rgb(38 28 18 / .2); color: var(--pen); font: 400 20px/1.2 var(--font-hand), "Segoe Print", cursive; white-space: nowrap; transition: color .2s; }
 @media (hover: hover) { .bmenu-btn:hover .bmenu-tag { color: #d8401f; } .dark .bmenu-btn:hover .bmenu-tag { color: #ef7a5a; } }
 .bmenu-tag i { position: relative; width: 13px; height: 6px; }
 .bmenu-tag i::before, .bmenu-tag i::after { content: ""; position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 1px; background: currentColor; transition: translate .25s, rotate .25s; }
@@ -56,8 +58,7 @@
   .bmenu-panel .page { padding: 7px 0; font-size: 21px; } .bmenu-panel .secs button { padding-block: 7px; font-size: 13px; } .bmenu-panel .theme { padding-block: 12px 5px; font-size: 13px; }
   .bmenu-panel::after { display: none; }
   .bmenu-scrim { display: block; position: fixed; inset: 0; background: rgb(20 16 12 / .16); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-  .bmenu[data-open] .bmenu-tag { box-shadow: 0 0 0 1px rgb(120 105 90 / .16); border-radius: 3px; }
-  .bmenu[data-open] .bmenu-scrim { opacity: 1; visibility: visible; }
+    .bmenu[data-open] .bmenu-scrim { opacity: 1; visibility: visible; }
   /* "drain" is what matters while the desk is under water */
   body:has(.table-root.flood) .bmenu { opacity: 0; visibility: hidden; }
 }

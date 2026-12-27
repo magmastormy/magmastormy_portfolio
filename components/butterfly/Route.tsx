@@ -131,7 +131,7 @@ export function Route() {
       ref={svgRef}
       aria-hidden="true"
       className="pointer-events-none absolute left-0 top-0 z-10 hidden w-full md:block"
-      style={{ height: geo.height, opacity: 0 }}
+      style={{ height: geo.height, opacity: 0, mixBlendMode: "difference", ["--ink" as string]: "214 208 200" }}
     >
       <defs>
         <mask id="route-flown" maskUnits="userSpaceOnUse">

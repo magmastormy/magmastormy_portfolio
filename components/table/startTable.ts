@@ -31,7 +31,7 @@ export function startTable(host: HTMLElement): () => void {
   function fit() {
     const vw = docEl.clientWidth, vh = innerHeight, phone = vw <= 560;
     K = phone ? vw / 390 : Math.min(vw / 1440, vh / 860);
-    W = vw / K; H = phone ? 2420 : vh / K;
+    W = vw / K; H = phone ? 2510 : vh / K;
     const s = $("#scene").style; s.setProperty("--k", K); s.setProperty("--w", W + "px"); s.setProperty("--h", H + "px");
     $("#stage").style.setProperty("--k", K); $("#stage").style.setProperty("--h", H + "px");
   }
@@ -126,15 +126,15 @@ export function startTable(host: HTMLElement): () => void {
   const phone = () => docEl.clientWidth <= 560;
   $$(".obj").forEach((o) => {
     let st: any = null, dx = 0, dy = 0, moved = false;
-    o.addEventListener("pointerdown", (e: any) => { if (e.button || o.id === "o-bowl" || o.id === "o-lamp" || (phone() && o.id !== "o-loupe")) return; if (o.id === "o-loupe" && !lensMounted) cloneForLens(); if (o.id === "o-loupe") { finder.end(); glide++; } moved = false; dx = parseFloat(o.style.getPropertyValue("--dx")) || 0; dy = parseFloat(o.style.getPropertyValue("--dy")) || 0; st = { x: e.clientX, y: e.clientY, dx, dy }; o.setPointerCapture(e.pointerId); });
+    o.addEventListener("pointerdown", (e: any) => { if (e.button || o.id === "o-bowl" || o.id === "o-lamp" || (phone() && o.id !== "o-loupe")) return; if (o.id === "o-loupe" && !lensMounted) cloneForLens(); if (o.id === "o-loupe") { stopped = finder.on || showing; finder.end(); glide++; } moved = false; dx = parseFloat(o.style.getPropertyValue("--dx")) || 0; dy = parseFloat(o.style.getPropertyValue("--dy")) || 0; st = { x: e.clientX, y: e.clientY, dx, dy }; o.setPointerCapture(e.pointerId); });
     o.addEventListener("pointermove", (e: any) => {
       if (!st) return; const mx = e.clientX - st.x, my = e.clientY - st.y; if (!moved && Math.hypot(mx, my) < 6) return;
       moved = true; o.classList.add("drag"); dx = st.dx + mx / K; dy = st.dy + my / K;
-      o.style.setProperty("--dx", dx + "px"); o.style.setProperty("--dy", dy + "px"); if (o.id === "o-loupe") { lens(); dwell(); } if (o.id === "o-pencil") scribble();
+      o.style.setProperty("--dx", dx + "px"); o.style.setProperty("--dy", dy + "px"); if (o.id === "o-loupe") lens(); if (o.id === "o-pencil") scribble();
     });
-    const up = () => { if (o.id === "o-loupe" && st && moved) putDown(); st = null; pen = null; o.classList.remove("drag"); if (moved && o.id !== "o-loupe" && lensMounted) cloneForLens(); };
+    const up = () => { st = null; pen = null; o.classList.remove("drag"); if (moved && o.id !== "o-loupe" && lensMounted) cloneForLens(); };
     o.addEventListener("pointerup", up); o.addEventListener("pointercancel", up);
-    o.addEventListener("click", (e: any) => { if (moved) { e.preventDefault(); moved = false; return; } if (o.dataset.open) open(o.dataset.open, o, 0); if (o.id === "o-loupe") showOne(); });
+    o.addEventListener("click", (e: any) => { if (moved) { e.preventDefault(); moved = false; return; } if (o.dataset.open) open(o.dataset.open, o, 0); if (o.id === "o-loupe" && !stopped) void showOne(); });
     if (phone() && o.id !== "o-loupe" && o.id !== "o-bowl") o.style.touchAction = "auto";
   });
   $("#o-lamp").addEventListener("click", () => { setTheme(!isDark()); if (lensMounted) cloneForLens(); });
@@ -161,7 +161,7 @@ export function startTable(host: HTMLElement): () => void {
   }
 
   /* ------------------------------------------------------------- show it one butterfly, and it finds the rest */
-  let glide = 0, resting = 0, turnNo = 0;
+  let glide = 0, turnNo = 0, showing = false, stopped = false;
   const finder = makeFinder({
     root, scene: $("#scene"), lens: $(".lens-in"),
     size: () => ({ K, W, H }),
@@ -185,19 +185,24 @@ export function startTable(host: HTMLElement): () => void {
   const aside = () => void slide(0, 0, 900);
   const ready = () => !finder.on && !root.classList.contains("splashing") && !moving && veil.hidden && (!water || water.phase === "still");
   const look = () => { const g = glass(); return ready() && finder.start(g.x, g.y); };
-  // hold it still over a butterfly, or let go over one
-  function dwell() { window.clearTimeout(resting); resting = window.setTimeout(look, 420); }
-  function putDown() { window.clearTimeout(resting); if (finder.on || look()) aside(); }
-  // a plain click: the glass goes and picks one itself, a different one each time
+  // Only a plain click on the glass starts this. Carrying it about just magnifies:
+  // the table is full of butterflies, so starting on a pause or a drop meant it
+  // went off all the time. It uses the butterfly under the glass, or picks one.
   async function showOne() {
     if (finder.on) return finder.end();
-    if (!ready()) return;
-    if (!lensMounted) cloneForLens();
-    const all = finder.survey().filter((t) => !t.live && !t.crop && (!phone() || Math.abs(t.cy - glass().y) < 420)), t = all[turnNo++ % all.length], g = glass();
-    if (!t) return;
-    if (!(await slide(g.dx + t.cx - g.x, g.dy + t.cy - g.y, 1000)) || !look()) return;
-    // goes home even if it was ended early, unless someone has picked it up
-    const mine = glide; setTimeout(() => { if (mine === glide) aside(); }, 650);
+    if (showing || !ready()) return;
+    showing = true;
+    try {
+      if (!lensMounted) cloneForLens();
+      const all = finder.survey().filter((t) => !t.live && !t.crop && (!phone() || Math.abs(t.cy - glass().y) < 420)), g = glass();
+      if (!finder.under(g.x, g.y)) {
+        const t = all[turnNo++ % all.length];
+        if (!t || !(await slide(g.dx + t.cx - g.x, g.dy + t.cy - g.y, 1000))) return;
+      }
+      if (!look()) return;
+      // goes home even if it was ended early, unless someone has picked it up
+      const mine = glide; setTimeout(() => { if (mine === glide) aside(); }, 650);
+    } finally { showing = false; }
   }
   addEventListener("keydown", (e: any) => {
     if (e.key === "Escape") finder.end();
@@ -240,15 +245,15 @@ export function startTable(host: HTMLElement): () => void {
 
   /* ------------------------------------------------------------- the butterfly goes to whatever you point at */
   const bf = $("#bf"), wl = $(".wl"), wr = $(".wr"), shd = $(".bf-sh"), inn = $(".bf-in");
-  const home = () => phone() ? { x: W / 2, y: 190, s: .78, r: -6 } : { x: W / 2 - 10, y: H * .455 - 152, s: .92, r: -7 };
-  const perch: any = { "o-about": { x: .78, y: .86, s: .3, r: 22 }, "o-work": { x: .18, y: .02, s: .34, r: -24 }, "o-road": { x: .7, y: .1, s: .32, r: 16 }, "o-hello": { x: .16, y: .06, s: .34, r: -18 }, "o-cv": { x: .78, y: .1, s: .28, r: 18 }, "o-bowl": { x: .88, y: .12, s: .26, r: 40 }, "o-lamp": { x: .3, y: .74, s: .3, r: -30 } };
+  const home = () => phone() ? { x: 150, y: 138, s: .6, r: -24 } : { x: W / 2 - 10, y: H * .455 - 152, s: .92, r: -7 };
+  const perch: any = { "o-about": { x: .78, y: .86, s: .3, r: 22 }, "o-work": { x: .18, y: .02, s: .34, r: -24 }, "o-road": { x: .7, y: .1, s: .32, r: 16 }, "o-hello": { x: .16, y: .06, s: .34, r: -18 }, "o-cv": { x: .78, y: .1, s: .28, r: 18 }, "o-bowl": { x: .88, y: .12, s: .26, r: 40 }, "o-lamp": { x: .3, y: .74, s: .3, r: -30 }, "o-pencil": { x: .72, y: -9.5, s: .28, r: 14 } };
   const p: any = { ...home(), vx: 0, vy: 0, vs: 0, air: 0, ph: 0 };
   let water: any;
   let target: any = null, backAt = 0, lastT = performance.now();
   const base: Record<string, { l: number; t: number; w: number; h: number }> = {};
   const captureBase = () => { for (const id of Object.keys(perch)) { const o = document.getElementById(id); if (o) base[id] = { l: o.offsetLeft, t: o.offsetTop, w: o.offsetWidth, h: o.offsetHeight }; } };
   captureBase();
-  const tagFor: any = { "o-about": "t-about", "o-work": "t-work", "o-road": "t-road", "o-hello": "t-hello", "o-cv": "t-cv", "o-loupe": "t-find" };
+  const tagFor: any = { "o-about": "t-about", "o-work": "t-work", "o-road": "t-road", "o-hello": "t-hello", "o-cv": "t-cv", "o-loupe": "t-find", "o-pencil": "t-draw" };
   $("#o-loupe").addEventListener("pointerenter", () => $("#t-find").classList.add("on")); $("#o-loupe").addEventListener("pointerleave", () => $("#t-find").classList.remove("on"));
   Object.keys(perch).forEach((id) => {
     const o = document.getElementById(id);
@@ -407,5 +412,5 @@ export function startTable(host: HTMLElement): () => void {
     (x, y, span, air) => { if (!water || water.phase === "rush" || water.phase === "drain") return; water.drop(x, y + window.scrollY, clamp(span * .075, 9, 30), air > .25 ? .2 + .22 * air : .5); },
   );
 
-  return () => { dead = true; window.clearTimeout(resting); finder.stop(); endSplash(); quit.abort(); unfollow(); water?.stop(); if (untouched) host.innerHTML = untouched; };
+  return () => { dead = true; finder.stop(); endSplash(); quit.abort(); unfollow(); water?.stop(); if (untouched) host.innerHTML = untouched; };
 }

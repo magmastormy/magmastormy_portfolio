@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { nav } from "@/app/content";
 import { followSystem, onTheme, setTheme } from "@/lib/theme";
 import { carried } from "./flight";
+import { freeButterfly, visitorButterfly } from "@/lib/visitor-butterfly";
 import "./menu.css";
 
 // the same handwriting as the labels on the desk
@@ -33,6 +34,7 @@ export function Menu() {
   const [dark, setDark] = useState(false);
   const [secs, setSecs] = useState<string[]>([]);
   const [active, setActive] = useState(-1);
+  const [theirs, setTheirs] = useState<string | null>(null);
 
   const close = useCallback(() => {
     window.clearTimeout(closeTimer.current);
@@ -79,6 +81,7 @@ export function Menu() {
       const els = sectionEls();
       setActive(els.findLastIndex((el) => el.getBoundingClientRect().top <= window.innerHeight * 0.45));
     };
+    setTheirs(visitorButterfly()?.name ?? null);
     setSecs(sectionEls().map((el) => el.dataset.label ?? ""));
     locate();
     const raf = requestAnimationFrame(place); // after the sections are in
@@ -207,6 +210,11 @@ export function Menu() {
         <button type="button" className="theme" onClick={() => setTheme(!dark)}>
           <span aria-hidden="true">{dark ? "☀" : "☾"}</span> {dark ? "Switch to day" : "Switch to night"}
         </button>
+        {theirs && (
+          <button type="button" className="theme" onClick={() => { freeButterfly(); window.location.reload(); }}>
+            <span>Let <i>{theirs}</i> go</span>
+          </button>
+        )}
       </nav>
     </div>
   );

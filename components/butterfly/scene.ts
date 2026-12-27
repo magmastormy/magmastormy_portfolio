@@ -123,6 +123,11 @@ export class ButterflyScene {
     renderer.shadowMap.type = THREE.PCFShadowMap; // filtered, soft-edged via shadow.radius; no extra blur passes
     this.renderer = renderer;
 
+    // Many integrated GPUs get no multisampling whatever we ask for, and the wings
+    // would be cut out with a saw. There, blend the soft edge the texture already has.
+    const gl = renderer.getContext();
+    const edge = gl.getParameter(gl.SAMPLES) > 1 ? { alphaTest: 0.5, alphaToCoverage: true } : { alphaTest: 0.04, transparent: true };
+
     const aniso = renderer.capabilities.getMaxAnisotropy();
     const tex = (c: HTMLCanvasElement) => {
       const t = new THREE.CanvasTexture(c);
@@ -183,8 +188,7 @@ export class ButterflyScene {
       const mat = new THREE.MeshPhysicalMaterial({
         map,
         side: THREE.DoubleSide,
-        alphaTest: 0.5,
-        alphaToCoverage: true,
+        ...edge,
         roughness: 0.62,
         metalness: 0,
         sheen: 0.55,
@@ -216,8 +220,7 @@ export class ButterflyScene {
     const bodyGeo = new THREE.PlaneGeometry(BODY_BOX.w, BODY_BOX.h);
     const bodyMat = new THREE.MeshStandardMaterial({
       map: bodyTex,
-      alphaTest: 0.5,
-      alphaToCoverage: true,
+      ...edge,
       roughness: 0.85,
       side: THREE.DoubleSide,
     });

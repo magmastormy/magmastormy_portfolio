@@ -54,7 +54,7 @@ export const markup = `<nav class="sr-only" aria-label="Contact">
       </button>
 
       <!-- pencil -->
-      <div class="obj deco" id="o-pencil"><span class="pencil"><i></i><b></b><em class="tip"></em></span></div>
+      <a class="obj" id="o-pencil" href="/draw" draggable="false" aria-label="Draw half a wing, and a small neural network finishes the butterfly"><span class="pencil"><i></i><b></b><em class="tip"></em></span></a>
 
       <!-- film -->
       <div class="obj deco" id="o-film"><span class="film"><span class="edge">MAGMA 400</span><i style="--f:url(/table/sp-fewshot.webp);--p:12% 22%"></i><i style="--f:url(/table/hero-full.webp);--p:80% 74%"></i><i style="--f:url(/table/sp-strategy.webp);--p:20% 80%"></i><i style="--f:url(/table/sp-architect.webp);--p:78% 26%"></i><i style="--f:url(/table/sp-gates.webp);--p:16% 70%"></i></span></div>
@@ -101,14 +101,16 @@ export const markup = `<nav class="sr-only" aria-label="Contact">
         <span class="tag hand" id="t-road">the road so far</span>
         <span class="tag hand" id="t-hello">say hello</span>
         <span class="tag hand" id="t-cv">my CV</span>
+        <span class="tag hand" id="t-draw">draw half a wing</span>
         <span class="tag hand" id="t-find">show it one</span>
         <span class="tag hand" id="t-water"><b>tap the water</b></span>
       </nav>
 
+      <svg id="trail" viewBox="0 0 390 480" aria-hidden="true"><path d="M352 432C396 372 384 286 330 262C290 246 270 292 304 300C346 308 356 232 296 206C268 194 244 196 222 204" /></svg>
       <header id="name">
-        <h1 aria-label="magmastormy"><span aria-hidden="true">m</span><span aria-hidden="true">a</span><span aria-hidden="true">g</span><span aria-hidden="true">m</span><span aria-hidden="true">a</span><span aria-hidden="true">s</span><span aria-hidden="true">t</span><span aria-hidden="true">o</span><span aria-hidden="true">r</span><span aria-hidden="true">m</span><span aria-hidden="true">y</span></h1>
+        <h1 aria-label="magmastormy"><span aria-hidden="true">m</span><span aria-hidden="true">a</span><span aria-hidden="true">g</span><span aria-hidden="true">m</span><span aria-hidden="true">a</span><br /><span aria-hidden="true">s</span><span aria-hidden="true">t</span><span aria-hidden="true">o</span><span aria-hidden="true">r</span><span aria-hidden="true">m</span><span aria-hidden="true">y</span></h1>
         <p class="who">${site.person}</p>
-        <p class="what">Software engineer and AI master’s student in Nanjing.<br />I like building things people actually use.</p>
+        <p class="what">Software engineer and AI master’s student in Nanjing. <br />I like building things people actually use.</p>
       </header>
     </div>
 

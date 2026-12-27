@@ -124,8 +124,18 @@ body {
 }
 
 ::selection {
-  background: var(--blue);
+  background: #d8401f;
   color: #fff;
+}
+html {
+  scrollbar-color: rgb(var(--ink) / 0.35) transparent;
+}
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+.dark :where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline-color: #9db0ff;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -214,9 +214,10 @@ export function runSplash(
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const real = (now - last) / 1000, dt = Math.min(0.05, real);
       last = now;
-      clock += dt;
+      // the opening runs on real time: a slow machine sees fewer frames of it, not a longer wait
+      clock += Math.min(0.25, real);
       if (!scene.lowPower && dt > 0.03 && ++slow > 40) scene.setLowPower();
       if (innerWidth !== vw || innerHeight !== vh) {
         vw = innerWidth;

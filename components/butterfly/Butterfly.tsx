@@ -10,6 +10,7 @@ import { dropIntoWater } from "../water/Ripples";
 import { carried, emitFlight, flight as perchState, placeFor } from "./flight";
 import { introSeen, markIntroSeen, visits } from "@/lib/visits";
 import { onTheme } from "@/lib/theme";
+import { visitorButterfly, wingsOf } from "@/lib/visitor-butterfly";
 import type { ButterflyScene } from "./scene";
 
 type Pose = { x: number; y: number; s: number; r: number };
@@ -121,10 +122,13 @@ export function Butterfly() {
       const BW = Math.round(BODY_BOX.w * k);
       const BH = Math.round(BODY_BOX.h * k);
       performance.mark("butterfly:start");
-      const [{ ButterflyScene }, fore, hind, body] = await Promise.all([
+      // the one they drew themselves, if they have let one go on /draw
+      const theirs = visitorButterfly();
+      const [{ ButterflyScene }, { fore, hind }, body] = await Promise.all([
         import("./scene"),
-        paint(forewingSVG(W, H), W, H),
-        paint(hindwingSVG(W, H), W, H),
+        (theirs ? wingsOf(theirs, W, H).catch(() => null) : Promise.resolve(null)).then(
+          async (w) => w ?? { fore: await paint(forewingSVG(W, H), W, H), hind: await paint(hindwingSVG(W, H), W, H) },
+        ),
         paint(bodySVG(BW, BH), BW, BH),
       ]);
       if (disposed) return;

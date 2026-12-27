@@ -4,7 +4,7 @@ import { Prints } from "@/components/about/Prints";
 import { readPrints } from "@/components/about/readPrints";
 import { ContactFooter } from "@/components/ContactFooter";
 import { Reveal } from "@/components/Reveal";
-import { Label, Perch, column } from "@/components/ui";
+import { Brand, Perch, column } from "@/components/ui";
 import { beyond, education, experience, site, stack, story } from "@/app/content";
 
 export const metadata: Metadata = {
@@ -14,20 +14,19 @@ export const metadata: Metadata = {
 
 type Row = { years: string; title: string; where: string; note: string };
 
+const h2 = "font-display text-balance text-[clamp(44px,6.2vw,92px)] leading-[0.98] tracking-[-0.035em]";
+const section = "relative z-10 scroll-mt-16 pt-24 md:pt-40";
+
 function Timeline({ rows }: { rows: Row[] }) {
   return (
-    <ol className="mt-12 border-b border-neutral-200">
+    <ol className="mt-12 md:mt-16">
       {rows.map((r) => (
-        <li
-          key={r.title + r.where}
-          data-r
-          className="grid gap-x-8 gap-y-1 border-t border-neutral-200 py-7 md:grid-cols-[9rem_1fr]"
-        >
-          <span className="text-[11px] tabular-nums uppercase tracking-[0.2em] text-neutral-400">{r.years}</span>
+        <li key={r.title + r.where} data-r className="grid gap-x-10 gap-y-2 border-t border-neutral-200 py-8 md:grid-cols-[13rem_1fr] md:py-10">
+          <span className="font-display text-2xl italic leading-tight text-neutral-500 tabular-nums md:text-[28px]">{r.years}</span>
           <div>
-            <h3 className="font-display text-2xl tracking-[-0.01em]">{r.title}</h3>
-            <p className="mt-1 text-[12px] uppercase tracking-[0.18em] text-neutral-500">{r.where}</p>
-            <p className="mt-3 max-w-[56ch] text-[14px] leading-relaxed text-neutral-600">{r.note}</p>
+            <h3 className="font-display text-[28px] leading-tight tracking-[-0.015em] md:text-4xl">{r.title}</h3>
+            <p className="mt-2 text-[15px] text-neutral-500">{r.where}</p>
+            <p className="mt-4 max-w-[62ch] text-base leading-[1.7] text-neutral-600">{r.note}</p>
           </div>
         </li>
       ))}
@@ -37,101 +36,88 @@ function Timeline({ rows }: { rows: Row[] }) {
 
 export default function About() {
   const prints = readPrints();
-  // the photographs take a number only when there are some to show
-  const no = (n: number) => String(n + (prints.length ? 1 : 0)).padStart(2, "0");
+  const [first, ...more] = story.body;
   return (
     <main className="relative text-neutral-900">
-      {/* ------------------------------------------------------------ intro */}
-      <section data-section data-label="About" className="pb-12 pt-10 md:pb-16 md:pt-10">
+      <section data-section data-label="About" className="pt-10">
         <Reveal className={column}>
           <Perch />
-          <Link
-            data-r
-            href="/"
-            className="text-[11px] font-medium uppercase tracking-[0.34em] text-neutral-900 transition-opacity hover:opacity-60"
-          >
-            {site.name}
-          </Link>
-          <div className="mt-14 md:mt-16">
-            <Label n="01">About</Label>
-          </div>
-          <h1 data-r className="font-display mt-10 max-w-[22ch] text-4xl leading-[1.08] tracking-[-0.02em] md:text-6xl">
-            {story.heading}
+          <Brand />
+          <h1 data-r className="font-display mt-24 max-w-[14ch] text-[clamp(50px,8.2vw,128px)] leading-[0.94] tracking-[-0.04em] md:mt-[18svh]">
+            A computer scientist who never stopped being a <i>naturalist.</i>
           </h1>
-          <div className="mt-12 grid gap-6 md:grid-cols-3 md:gap-10">
-            {story.body.map((p) => (
-              <p key={p} data-r className="max-w-[44ch] text-[15px] leading-[1.75] text-neutral-600">
-                {p}
-              </p>
-            ))}
+          <div className="mt-16 grid items-start gap-x-14 gap-y-10 md:mt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img data-r src="/table/sketch.webp" alt="A pencil drawing of the butterfly that lives on this site" className="w-full max-w-[420px] -rotate-6 dark:opacity-80 dark:invert max-lg:max-w-[260px]" />
+            <div>
+              <p data-r className="font-display max-w-[34ch] text-[clamp(24px,2.3vw,34px)] leading-[1.32] tracking-[-0.01em]">{first}</p>
+              {more.map((p) => (
+                <p key={p} data-r className="mt-7 max-w-[62ch] text-[17px] leading-[1.75] text-neutral-600">{p}</p>
+              ))}
+            </div>
           </div>
         </Reveal>
       </section>
 
-      {/* ------------------------------------------------------ photographs */}
       {prints.length > 0 && (
-        <section id="photographs" data-section data-label="Photographs" className="scroll-mt-16 py-12 md:py-16">
+        <section id="photographs" data-section data-label="Photographs" className={section}>
           <Reveal className={column}>
             <Perch />
-            <Label n="02">Photographs</Label>
+            <h2 data-r className={h2}>Things I stopped for.</h2>
             <Prints prints={prints} />
           </Reveal>
         </section>
       )}
 
-      {/* -------------------------------------------------------- education */}
-      <section id="education" data-section data-label="Education" className="scroll-mt-16 py-12 md:py-16">
+      <section id="experience" data-section data-label="Experience" className={section}>
         <Reveal className={column}>
           <Perch />
-          <Label n={no(2)}>Education</Label>
-          <Timeline rows={education} />
-        </Reveal>
-      </section>
-
-      {/* ------------------------------------------------------- experience */}
-      <section id="experience" data-section data-label="Experience" className="scroll-mt-16 py-12 md:py-16">
-        <Reveal className={column}>
-          <Perch />
-          <Label n={no(3)}>Experience</Label>
+          <h2 data-r className={h2}>Work, paid and unpaid.</h2>
           <Timeline rows={experience} />
         </Reveal>
       </section>
 
-      {/* ------------------------------------------------------------ stack */}
-      <section id="stack" data-section data-label="Tool stack" className="scroll-mt-16 py-12 md:py-16">
+      <section id="education" data-section data-label="Education" className={section}>
         <Reveal className={column}>
           <Perch />
-          <Label n={no(4)}>Tool stack</Label>
-          <dl className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 data-r className={h2}>Two degrees, two cities.</h2>
+          <Timeline rows={education} />
+        </Reveal>
+      </section>
+
+      <section id="stack" data-section data-label="Tool stack" className={section}>
+        <Reveal className={column}>
+          <Perch />
+          <h2 data-r className={h2}>What’s in the bag.</h2>
+          <dl className="mt-12 md:mt-16">
             {stack.map((g) => (
-              <div key={g.group} data-r>
-                <dt className="border-b border-neutral-200 pb-3 text-[10px] uppercase tracking-[0.28em] text-neutral-400">
-                  {g.group}
-                </dt>
-                <dd className="mt-4 text-[15px] leading-[1.9] text-neutral-800">{g.items.join(" · ")}</dd>
+              <div key={g.group} data-r className="grid gap-x-10 gap-y-2 border-t border-neutral-200 py-6 md:grid-cols-[13rem_1fr]">
+                <dt className="pt-1.5 text-[15px] text-neutral-500">{g.group}</dt>
+                <dd className="font-display max-w-[46ch] text-[clamp(20px,1.9vw,27px)] leading-[1.45]">{g.items.join(", ")}</dd>
               </div>
             ))}
           </dl>
         </Reveal>
       </section>
 
-      {/* ----------------------------------------------------------- beyond */}
-      <section id="beyond" data-section data-label="Beyond code" className="relative z-10 py-12 md:py-16">
+      <section id="beyond" data-section data-label="Beyond code" className={section}>
         <Reveal className={column}>
           <Perch />
-          <Label n={no(5)}>Beyond code</Label>
-          <dl className="mt-12 grid grid-cols-1 border-t border-neutral-200 sm:grid-cols-3 sm:gap-x-10">
+          <h2 data-r className={h2}>Away from the screen.</h2>
+          <ul className="mt-10 text-[17px] leading-[1.7] text-neutral-600">
             {beyond.map((b) => (
-              <div key={b.k} data-r className="border-b border-neutral-200 py-6">
-                <dt className="font-display text-2xl italic">{b.k}</dt>
-                <dd className="mt-2 text-[14px] leading-relaxed text-neutral-600">{b.v}</dd>
-              </div>
+              <li key={b.k} data-r className="mt-5">
+                <span className="font-display mr-3 text-[26px] italic text-neutral-900">{b.k}</span> {b.v}
+              </li>
             ))}
-          </dl>
+          </ul>
+          <p data-r className="mt-10 text-[17px]">
+            <Link href="/draw" className="border-b-[1.5px] border-[#d8401f] pb-1 transition-colors hover:text-[#d8401f]">Your turn: draw half a wing</Link>
+          </p>
         </Reveal>
       </section>
 
-      <ContactFooter n={no(6)} />
+      <ContactFooter />
     </main>
   );
 }

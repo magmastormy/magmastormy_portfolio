@@ -1,0 +1,6 @@
+mode,what_was_drawn,drawings,float_forewing_iou,float_hindwing_iou,int8_forewing_iou,int8_hindwing_iou
+full,both wings drawn,200,0.9257,0.9237,0.9253,0.9223
+fore,only the forewing drawn,200,0.9281,0.6259,0.9283,0.6238
+fore-part,part of the forewing drawn,200,0.8126,0.6336,0.8136,0.631
+parts,scattered pieces drawn,200,0.8297,0.8466,0.8295,0.8451
+hind,only the hindwing drawn,200,0.5647,0.9275,0.562,0.9257
