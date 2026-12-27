@@ -219,7 +219,7 @@ export function Butterfly() {
         card: skipIntro ? 1 : shortIntro ? 0.82 : 0,
       };
 
-      const wings = new WingBeat();
+      const wings = new WingBeat(theirs?.how);
       let heading: number | null = null;
       let read = skipIntro && !homeRef.current ? 1 : 0; // 0 = splash, 1 = reading (smoothed)
       let activity = 0; // extra "in flight" while it relocates

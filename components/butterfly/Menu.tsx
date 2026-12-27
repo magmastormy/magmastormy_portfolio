@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { nav } from "@/app/content";
 import { followSystem, onTheme, setTheme } from "@/lib/theme";
 import { carried } from "./flight";
-import { freeButterfly, visitorButterfly } from "@/lib/visitor-butterfly";
+import { CHANGED, freeButterfly, visitorButterfly } from "@/lib/visitor-butterfly";
 import "./menu.css";
 
 // the same handwriting as the labels on the desk
@@ -35,6 +35,7 @@ export function Menu() {
   const [secs, setSecs] = useState<string[]>([]);
   const [active, setActive] = useState(-1);
   const [theirs, setTheirs] = useState<string | null>(null);
+  const [wing, setWing] = useState("/table/menu-wing.webp");
 
   const close = useCallback(() => {
     window.clearTimeout(closeTimer.current);
@@ -64,6 +65,18 @@ export function Menu() {
 
   useEffect(close, [pathname, close]);
 
+  // a butterfly the visitor drew sits on the tag as well
+  useEffect(() => {
+    const look = () => {
+      const b = visitorButterfly();
+      setTheirs(b?.name ?? null);
+      if (b) setWing(b.small);
+    };
+    look();
+    window.addEventListener(CHANGED, look);
+    return () => window.removeEventListener(CHANGED, look);
+  }, []);
+
   useEffect(() => {
     carried.open = open;
     const root = rootRef.current;
@@ -81,7 +94,6 @@ export function Menu() {
       const els = sectionEls();
       setActive(els.findLastIndex((el) => el.getBoundingClientRect().top <= window.innerHeight * 0.45));
     };
-    setTheirs(visitorButterfly()?.name ?? null);
     setSecs(sectionEls().map((el) => el.dataset.label ?? ""));
     locate();
     const raf = requestAnimationFrame(place); // after the sections are in
@@ -157,8 +169,8 @@ export function Menu() {
       >
         {/* stands in until the living butterfly lands here, and wherever there is no 3D */}
         <span className="bmenu-fly" aria-hidden="true">
-          <img src="/table/menu-wing.webp" alt="" className="l" draggable={false} />
-          <img src="/table/menu-wing.webp" alt="" className="r" draggable={false} />
+          <img src={wing} alt="" className="l" draggable={false} />
+          <img src={wing} alt="" className="r" draggable={false} />
           <img src="/table/menu-body.webp" alt="" className="b" draggable={false} />
         </span>
         <span className="bmenu-tag">

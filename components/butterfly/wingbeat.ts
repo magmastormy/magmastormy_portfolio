@@ -20,7 +20,12 @@ const smoothstep = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** What a particular butterfly's flight can change; the defaults are the site's own. */
+type Manner = { period: number; glide: number; coast: number };
+
 export class WingBeat {
+  constructor(private how: Manner = { period: 0.38, glide: 0.17, coast: 1 }) {}
+
   private kind: Kind = "flap";
   private u = 0; // progress through the current segment, 0..1
   private len = 1; // period multiplier for flaps
@@ -40,7 +45,7 @@ export class WingBeat {
     const restPeriod = lerp(4.2, 3.1, perch);
     const lo = lerp(restLo, -14, flight);
     const hi = lerp(restHi, 68, flight);
-    const period = Math.exp(lerp(Math.log(restPeriod), Math.log(0.38), flight));
+    const period = Math.exp(lerp(Math.log(restPeriod), Math.log(this.how.period), flight));
 
     // if it is suddenly asked to fly, don't sit out a long rest
     if (this.kind === "hold" && flight > 0.4) this.u = 1;
@@ -73,9 +78,9 @@ export class WingBeat {
     const last = this.kind;
     this.u = 0;
     const r = Math.random();
-    if (flight > 0.55 && last === "flap" && r < 0.17) {
+    if (flight > 0.55 && last === "flap" && r < this.how.glide) {
       this.kind = "glide";
-      this.dur = 0.3 + Math.random() * 0.35;
+      this.dur = (0.3 + Math.random() * 0.35) * this.how.coast;
     } else if (flight < 0.2 && last === "flap" && r < 0.6) {
       this.kind = "hold";
       this.dur = 0.6 + Math.random() * 1.8;

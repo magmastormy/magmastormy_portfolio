@@ -5,6 +5,7 @@ import { runSplash } from "./splash";
 import { mountBinder } from "./binder";
 import { helloCard, mountHello } from "./hello";
 import { makeFinder } from "./finder";
+import { dressDesk } from "./theirs";
 import { noteHtml, roadMapSvg, roadRows, runDot, thud, type PlaceKey } from "../passport/road";
 
 /** Where "Maridali Studio" links to. Paste the address between the quotes and it becomes a link. */
@@ -404,6 +405,7 @@ export function startTable(host: HTMLElement): () => void {
   addEventListener("hire", () => open("hello", $("#o-hello")));
 
   // the splash covers all of this, then sets its butterfly down where ours waits
+  void dressDesk(host);
   const endSplash = runSplash(
     host,
     () => ({ x: p.x * K, y: p.y * K - window.scrollY, s: (p.s * K * 400) / 1200, r: p.r, air: p.air }),

@@ -123,10 +123,9 @@ export class ButterflyScene {
     renderer.shadowMap.type = THREE.PCFShadowMap; // filtered, soft-edged via shadow.radius; no extra blur passes
     this.renderer = renderer;
 
-    // Many integrated GPUs get no multisampling whatever we ask for, and the wings
-    // would be cut out with a saw. There, blend the soft edge the texture already has.
-    const gl = renderer.getContext();
-    const edge = gl.getParameter(gl.SAMPLES) > 1 ? { alphaTest: 0.5, alphaToCoverage: true } : { alphaTest: 0.04, transparent: true };
+    // Blend the soft edge the texture already has. Alpha to coverage would be the
+    // usual way, but some GPUs report 4 samples and still cut the wings out with a saw.
+    const edge = { alphaTest: 0.04, transparent: true };
 
     const aniso = renderer.capabilities.getMaxAnisotropy();
     const tex = (c: HTMLCanvasElement) => {

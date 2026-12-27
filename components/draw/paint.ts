@@ -174,13 +174,26 @@ export class WingPainter {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      this.parts.push(s);
       return s;
     };
     const prog = (this.prog = gl.createProgram()!);
     gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
+  }
+
+  private parts: WebGLShader[] = [];
+
+  /**
+   * Resolves once the shaders are compiled, and nothing can be painted before
+   * that. Asking a driver how it is getting on makes the whole page wait for the
+   * answer, seconds on some, so it is only asked when it has said it is done.
+   */
+  async ready() {
+    const { gl, prog } = this, later = gl.getExtension("KHR_parallel_shader_compile");
+    while (later && !gl.isContextLost() && !gl.getProgramParameter(prog, later.COMPLETION_STATUS_KHR)) await new Promise((done) => setTimeout(done, 16));
+    for (const s of this.parts) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "link");
     gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());

@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BODY_BOX, bodySVG } from "@/components/butterfly/art";
 import { paint as rasterize } from "@/components/butterfly/rasterize";
 import { IN_H, IN_W, OUT_H, OUT_W, type Map2D, type Thought } from "@/lib/wing-net/engine";
 import { onTheme } from "@/lib/theme";
-import { keepButterfly } from "@/lib/visitor-butterfly";
-import { WingPainter, genesFrom, pigments } from "./paint";
+import { cleanName, pack, unpack } from "@/lib/butterfly-link";
+import { flew, flightOf, promise, type FlightKind } from "@/lib/flight-style";
+import { keepButterfly, visitorButterfly } from "@/lib/visitor-butterfly";
+import { GENES, WingPainter, genesFrom, pigments } from "./paint";
+import type { Loose } from "./release";
 import { shapes, type Stroke } from "./shapes";
 import "./draw.css";
 
@@ -16,7 +20,17 @@ type Phase = "blank" | "drawing" | "flying" | "landed";
 
 const FIRST = ["Lineola", "Umbra", "Graphis", "Stella", "Aurora", "Ventus", "Papyra", "Fabula"];
 const LAST = ["dimidia", "somnians", "manualis", "errans", "subita", "nocturna", "inventa", "levis", "curiosa", "repentina"];
-const nameFrom = (g: number[]) => `${FIRST[Math.floor(g[0] * 7.99)]} ${LAST[Math.floor(g[3] * 9.99)]}`;
+/** Rounded the way a link rounds them, so a butterfly keeps its name when it is sent. */
+const step = (g: number) => Math.round(g * 255) / 255;
+const nameFrom = (g: number[]) => `${FIRST[Math.floor(step(g[0]) * 7.99)]} ${LAST[Math.floor(step(g[3]) * 9.99)]}`;
+
+/** Points no further apart than a hand would leave them: a link only keeps the corners. */
+const drawn = (line: Stroke): Stroke => line.flatMap((a, i) => {
+  const b = line[i + 1];
+  if (!b) return [a];
+  const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 15));
+  return Array.from({ length: n }, (_, k): [number, number] => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+});
 
 /** Several maps of one layer, side by side, on one small canvas. */
 function contact(cv: HTMLCanvasElement, m: Map2D, cols: number, count: number) {
@@ -36,15 +50,18 @@ function contact(cv: HTMLCanvasElement, m: Map2D, cols: number, count: number) {
   x.putImageData(im, 0, 0);
 }
 
-export function Draw({ className = "" }: { className?: string }) {
+/** `gift`: the page was opened from a link somebody sent, and plays their drawing. */
+export function Draw({ className = "", gift = false }: { className?: string; gift?: boolean }) {
+  const router = useRouter();
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const wingsAt = useRef<HTMLDivElement>(null);
   const lines = useRef<HTMLCanvasElement>(null);
   const body = useRef<HTMLCanvasElement>(null);
   const sky = useRef<HTMLDivElement>(null);
+  const trail = useRef<SVGPathElement>(null);
   const film = useRef<(HTMLCanvasElement | null)[]>([]);
-  const act = useRef<Record<"undo" | "clear" | "shuffle" | "free" | "save", () => void> & { show(i: number): void; tint(i: number): void; read(on: boolean): void }>(null);
+  const act = useRef<Record<"undo" | "clear" | "shuffle" | "free" | "save" | "lap", () => void> & { lead(): Promise<void>; link(from: string): string; show(i: number): void; tint(i: number): void; read(on: boolean): void }>(null);
 
   const [phase, setPhase] = useState<Phase>("blank");
   const [tint, setTint] = useState(0);
@@ -53,6 +70,13 @@ export function Draw({ className = "" }: { className?: string }) {
   const [net, setNet] = useState<{ params: number; bytes: number } | null>(null);
   const [name, setName] = useState("");
   const [kept, setKept] = useState(true);
+  const [will, setWill] = useState<FlightKind | null>(null);
+  const [did, setDid] = useState("");
+  const [sending, setSending] = useState(false);
+  const [from, setFrom] = useState("");
+  const [sent, setSent] = useState("");
+  // a link: still looking, whose it is ("" = no name given), or null if it held no butterfly
+  const [sender, setSender] = useState<string | null | undefined>(gift ? undefined : null);
   const [broken, setBroken] = useState(false);
 
   useEffect(() => {
@@ -68,6 +92,10 @@ export function Draw({ className = "" }: { className?: string }) {
       return;
     }
     wingsAt.current!.append(painter.canvas);
+    const present = gift ? unpack(location.hash.slice(1), pigments.length, GENES) : null;
+    if (gift) setSender(present ? present.from : null);
+    let dry = false; // the shaders are compiled
+    const mixed = painter.ready().then(() => { if (!dead) { dry = true; wake(); } }, (err) => { if (!dead) { console.error("[draw]", err); setBroken(true); } });
 
     const quit = new AbortController(), on = { signal: quit.signal };
     let strokes: Stroke[] = [], now: Phase = "blank", dead = false;
@@ -75,7 +103,7 @@ export function Draw({ className = "" }: { className?: string }) {
     let have: Float32Array | null = null, want: Float32Array | null = null;
     let wet = 0, read = 0, readGoal = 0, raf = 0, last = 0, px = 600, night = false;
     let busy = false, again = false, asked = 0, voided = 0, showing = 0;
-    let land: (() => void) | null = null;
+    let loose: Loose | null = null, path = "", given: number[] | null = null, playing = false;
     const enter = (p: Phase) => { now = p; setPhase(p); };
 
     /* ---- pencil ---- */
@@ -120,7 +148,8 @@ export function Draw({ className = "" }: { className?: string }) {
       if (t.id > voided) {
         want = t.fields;
         have ??= t.fields.slice();
-        glance = t.glance; goal = genesFrom(glance, shake);
+        glance = t.glance; goal = given ?? genesFrom(glance, shake);
+        setWill(flightOf(want).kind);
         setMs((m) => (m === null ? t.ms : m * 0.7 + t.ms * 0.3));
         const f = film.current;
         if (f[0]) { f[0].width = IN_W; f[0].height = IN_H; f[0].getContext("2d")!.drawImage(small, 0, 0); }
@@ -136,14 +165,14 @@ export function Draw({ className = "" }: { className?: string }) {
     worker.onmessage = (e: MessageEvent<Reply>) => {
       if (dead) return;
       if (e.data.kind === "thought") heard(e.data);
-      else if (e.data.kind === "ready") setNet({ params: e.data.params, bytes: e.data.bytes });
+      else if (e.data.kind === "ready") { setNet({ params: e.data.params, bytes: e.data.bytes }); if (gift) void unwrap(); }
       else { console.error("[draw]", e.data.message); setBroken(true); }
     };
 
     /* ---- paint, only while something is changing ---- */
     const frame = (t: number) => {
       raf = 0;
-      if (dead || !have || !want || now === "flying" || now === "landed") return;
+      if (dead || !dry || !have || !want || now === "flying" || now === "landed") return;
       const dt = Math.min(0.2, (t - last) / 1000), e = still ? 1 : 1 - Math.exp(-dt * 9);
       last = t;
       let moving = 0;
@@ -179,7 +208,8 @@ export function Draw({ className = "" }: { className?: string }) {
       return [Math.min(597, Math.max(8, x > 600 ? 1200 - x : x)), Math.min(1192, Math.max(8, y))]; // either side will do
     };
     box.addEventListener("pointerdown", (e) => {
-      if (e.button || now === "flying" || now === "landed" || held >= 0) return;
+      if (now === "landed" && !e.button) loose?.lap(); // touch it and it goes round again
+      if (e.button || playing || now === "flying" || now === "landed" || held >= 0) return;
       held = e.pointerId; showing++;
       box.setPointerCapture(e.pointerId);
       strokes.push((hand = [at(e)]));
@@ -204,9 +234,20 @@ export function Draw({ className = "" }: { className?: string }) {
     box.addEventListener("pointerup", lift, on);
     box.addEventListener("pointercancel", lift, on);
 
+    /* the dotted line it leaves behind, on the page and not on the window */
+    const leaveTrail = (at: [number, number] | null) => {
+      const line = trail.current;
+      if (!line) return;
+      if (!at) path = "";
+      else { const r = line.ownerSVGElement!.getBoundingClientRect(); path += `${path ? "L" : "M"}${(at[0] - r.left).toFixed(0)} ${(at[1] - scrollY - r.top).toFixed(0)}`; }
+      line.setAttribute("d", path);
+    };
+    addEventListener("resize", () => leaveTrail(null), on);
+
     const clear = () => {
       showing++; voided = asked; again = false;
-      land?.(); land = null;
+      loose?.stop(); loose = null; given = null; playing = false; leaveTrail(null);
+      setWill(null); setSending(false); setSent("");
       strokes = []; have = want = null; wet = 0; shake = 0; readGoal = read = 0;
       setReading(false);
       painter.clear(); body.current!.style.opacity = "0";
@@ -215,11 +256,48 @@ export function Draw({ className = "" }: { className?: string }) {
     };
     const wings = () => {
       const w = 900, h = 1800;
-      if (!have || !want) return null;
+      if (!dry || !have || !want) return null;
       have.set(want); genes = goal.slice();
       painter.setFields(have);
       return { fore: painter.cut({ pigment, genes }, "fore", w, h), hind: painter.cut({ pigment, genes }, "hind", w, h) };
     };
+    /** Draws these lines at the speed of a hand. Resolves true once they are all there and nobody has interrupted. */
+    const play = (all: Stroke[], pace: number) => new Promise<boolean>((end) => {
+      const mine = ++showing;
+      enter("drawing");
+      if (still) { strokes = all.map((s) => s.slice()); drawLines(); look(); return end(true); }
+      let s = 0, k = 0, t0 = performance.now();
+      const step = (t: number) => {
+        if (dead || mine !== showing) return end(false);
+        for (let due = Math.max(1, Math.round((t - t0) / pace)); due > 0 && s < all.length; due--) {
+          if (k === 0) strokes.push([]);
+          strokes[strokes.length - 1].push(all[s][k++]);
+          if (k >= all[s].length) { s++; k = 0; }
+        }
+        t0 = t;
+        drawLines(); look();
+        if (s < all.length) requestAnimationFrame(step); else end(true);
+      };
+      requestAnimationFrame(step);
+    });
+    const pause = (ms: number) => new Promise((done) => setTimeout(done, still ? 0 : ms));
+    /** Opens a link: their lines, one by one, then the butterfly takes off on its own. */
+    const unwrap = async () => {
+      const g = present;
+      if (!g) return;
+      clear();
+      given = g.genes; playing = true;
+      pigment = pigments[g.pigment]; setTint(g.pigment);
+      await pause(700); // long enough to read who it is from
+      const all = g.strokes.map(drawn), points = all.reduce((n, s) => n + s.length, 0);
+      if (dead || !(await play(all, Math.min(20, 6500 / points)))) return;
+      await mixed; // the lines can go down before the paint is ready
+      while (!dead && (busy || again || !want)) await new Promise((done) => setTimeout(done, 60));
+      await pause(1500);
+      if (!dead) await act.current?.free();
+      playing = false;
+    };
+    if (gift) addEventListener("hashchange", () => location.reload(), on);
     act.current = {
       undo() { showing++; strokes.pop(); if (!strokes.length) return clear(); drawLines(); look(); },
       clear,
@@ -229,42 +307,40 @@ export function Draw({ className = "" }: { className?: string }) {
       /** draws one of the examples, at the speed of a hand */
       show(i) {
         clear();
-        const mine = ++showing, all = shapes[i].strokes;
-        enter("drawing");
-        if (still) { strokes = all.map((s) => s.slice()); drawLines(); look(); return; }
-        let s = 0, k = 0, t0 = performance.now();
-        const step = (t: number) => {
-          if (dead || mine !== showing) return;
-          for (let due = Math.max(1, Math.round((t - t0) / 11)); due > 0 && s < all.length; due--) {
-            if (k === 0) strokes.push([]);
-            strokes[strokes.length - 1].push(all[s][k++]);
-            if (k >= all[s].length) { s++; k = 0; }
-          }
-          t0 = t;
-          drawLines(); look();
-          if (s < all.length) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
+        void play(shapes[i].strokes, 11);
       },
       async free() {
         const cut = now === "drawing" && wings();
         if (!cut) return;
         const called = nameFrom(genes), r = box.getBoundingClientRect(), s = r.width / 1200;
         painter.paint({ pigment, genes }, px, px);
+        const how = flightOf(have!);
         enter("flying");
-        setName(called);
-        setKept(keepButterfly(called, cut.fore, cut.hind));
+        setName(called); setDid(flew(how));
+        // somebody else's butterfly never replaces one they drew themselves
+        setKept(gift && visitorButterfly() ? false : keepButterfly({ name: called, pigment: pigments.indexOf(pigment), genes, how }, have!, cut.fore, cut.hind));
         const put = () => { const b = box.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + scrollY + b.height * 0.3, s: (b.width / 1200) * 0.46, r: -7 }; };
         try {
           const { release } = await import("./release");
-          const stop = await release(sky.current!, { ...cut, body: await bodyArt }, { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, s, r: 0 }, put,
-            () => { painter.clear(); body.current!.style.opacity = "0"; }, () => !dead && now === "flying" && enter("landed"));
-          if (dead || now === "blank") stop(); else land = stop;
+          const it = await release(sky.current!, { ...cut, body: await bodyArt }, { x: r.left + r.width / 2, y: r.top + scrollY + r.height / 2, s, r: 0 }, put, how, {
+            lift() { painter.clear(); body.current!.style.opacity = "0"; },
+            land() { if (!dead && now === "flying") enter("landed"); },
+            trail: leaveTrail,
+          });
+          if (dead || (now as Phase) === "blank") it.stop(); else loose = it;
         } catch (err) {
           console.error("[draw]", err); // no 3D here: it stays on the page
           enter("landed");
         }
       },
+      lap() { loose?.lap(); },
+      /** off to the menu, which is where it sits on every other page */
+      async lead() {
+        const m = document.querySelector(".bmenu-btn")?.getBoundingClientRect();
+        leaveTrail(null);
+        if (m) await loose?.leave({ x: m.left + m.width / 2, y: m.top + m.height * 0.3 });
+      },
+      link: (name) => `${location.origin}/for-you#${pack({ strokes, pigment: pigments.indexOf(pigment), genes, from: name })}`,
       async save() {
         const cut = wings();
         if (!cut) return;
@@ -279,7 +355,7 @@ export function Draw({ className = "" }: { className?: string }) {
         x.fillText(nameFrom(genes), n / 2, n + 60);
         const a = document.createElement("a");
         a.download = "my-butterfly.png"; a.href = c.toDataURL("image/png"); a.click();
-        if (now === "drawing") wake();
+        if (now === "drawing") wake(); else painter.clear();
       },
     };
     addEventListener("keydown", (e) => {
@@ -288,23 +364,44 @@ export function Draw({ className = "" }: { className?: string }) {
 
     return () => {
       dead = true;
-      quit.abort(); cancelAnimationFrame(raf); seen.disconnect(); stopTheme(); worker.terminate(); land?.();
+      quit.abort(); cancelAnimationFrame(raf); seen.disconnect(); stopTheme(); worker.terminate(); loose?.stop();
       painter.canvas.remove(); painter.dispose();
     };
-  }, []);
+  }, [gift]);
+
+  const lead = async (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    router.prefetch("/projects");
+    await act.current?.lead();
+    router.push("/projects");
+  };
+  const share = async (how: "share" | "copy") => {
+    const url = act.current!.link(from), who = cleanName(from).trim();
+    try {
+      if (how === "share") await navigator.share({ title: "A butterfly for you", text: who ? `${who} drew you a butterfly` : "I drew you a butterfly", url });
+      else { await navigator.clipboard.writeText(url); setSent("copied"); }
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") setSent(url); // some in-app browsers allow neither: show it instead
+    }
+  };
 
   const done = phase === "landed", flying = phase === "flying";
+  const theirs = gift && sender !== null, who = sender || "Someone";
   return (
-    <main ref={root} className={`draw-root ${className}`} data-phase={phase}>
+    <main ref={root} className={`draw-root ${className}`} data-phase={phase} data-gift={theirs || undefined}>
       <div ref={sky} className="dw-sky" aria-hidden="true" />
       <section className="dw-desk" aria-label="Drawing">
         <header className="dw-words">
-          <h1>Draw half a&nbsp;wing.</h1>
+          <h1>{theirs ? (sender === undefined ? "Something is here for you." : `${who} drew you a butterfly.`) : <>Draw half a&nbsp;wing.</>}</h1>
           <p>{broken ? "This browser can’t run the painter, which needs WebGL 2. The rest of the site works fine."
+            : theirs ? "These are their own pencil lines. A small neural network is turning them into a butterfly, right here in your browser."
+            : gift && phase === "blank" ? "That link lost its butterfly on the way, so here is an empty page instead. Draw one and send it back."
             : reading ? "This is all the network says: which wing each point is on, how far out from the body, and how far back from the front edge. The paint follows these lines."
-            : "A small neural network finishes the butterfly while you draw. It runs right here, so your drawing never leaves this page."}</p>
+            : "A small neural network finishes the butterfly. Its shape decides how it flies. Then it’s yours to keep, or to send to someone."}</p>
         </header>
 
+        <svg className="dw-trail" aria-hidden="true"><path ref={trail} /></svg>
         <div ref={stage} className="dw-stage" role="img" aria-label={phase === "blank" ? "A blank page. Draw a wing outwards from the middle, or choose one of the examples." : "Your drawing, painted as a butterfly by the network."}>
           <svg className="dw-guide" viewBox="0 0 1200 1200" aria-hidden="true">
             <path d="M600 300V1010" />
@@ -326,7 +423,7 @@ export function Draw({ className = "" }: { className?: string }) {
           </div>
         </div>
 
-        <div className="dw-tools" inert={flying || done}>
+        <div className="dw-tools" inert={flying || done || theirs}>
           <fieldset className="dw-pans">
             <legend>Paint</legend>
             {pigments.map((p, i) => (
@@ -347,18 +444,48 @@ export function Draw({ className = "" }: { className?: string }) {
               <button type="button" aria-pressed={reading} onClick={() => act.current?.read(!reading)}>{reading ? "back to paint" : "how it reads the wing"}</button>
             </p>
           )}
-          {phase !== "blank" && <button type="button" className="dw-go" onClick={() => act.current?.free()}>Let it go</button>}
+          {phase !== "blank" && (
+            <div className="dw-next">
+              <p className="dw-will" role="status">{will && promise[will]}</p>
+              <button type="button" className="dw-go" onClick={() => act.current?.free()}>Watch it fly</button>
+            </div>
+          )}
         </div>
 
         {done && (
-          <div className="dw-done" role="status">
-            <h2>{name}</h2>
-            <p>{kept ? "Nobody has seen this one before. It will be waiting for you on the other pages." : "Nobody has seen this one before."}</p>
-            <p className="dw-links">
-              <Link href="/projects">Take it to my projects</Link>
-              <button type="button" onClick={() => act.current?.save()}>Save a picture</button>
-              <button type="button" onClick={() => act.current?.clear()}>Draw another</button>
-            </p>
+          <div className="dw-done">
+            <div role="status">
+              <h2>{name}</h2>
+              <p>{did} {!gift && kept && "It lives here now. Next time you visit, it flies in first."}</p>
+            </div>
+            {theirs ? (
+              <>
+                <Link className="dw-go" href="/draw">Draw one back</Link>
+                <p className="dw-links">
+                  <Link href="/">Who made this?</Link>
+                  <button type="button" onClick={() => act.current?.lap()}>Fly again</button>
+                  <button type="button" onClick={() => act.current?.save()}>Save a picture</button>
+                </p>
+              </>
+            ) : sending ? (
+              <form className="dw-send" onSubmit={(e) => { e.preventDefault(); void share(typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches ? "share" : "copy"); }}>
+                <label>From <input value={from} onChange={(e) => { setFrom(cleanName(e.target.value)); setSent(""); }} placeholder="your first name" autoComplete="given-name" enterKeyHint="done" autoFocus /></label>
+                <button type="submit" className="dw-go">{sent === "copied" ? "Copied" : typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches ? "Send the link" : "Copy the link"}</button>
+                {sent && sent !== "copied" && <input className="dw-link" readOnly value={sent} aria-label="The link, to copy yourself" onFocus={(e) => e.target.select()} />}
+                <p role="status">{sent === "copied" ? "Now paste it to someone. They’ll watch you draw it, line by line." : "They’ll watch you draw it, line by line, then it takes off. The drawing is inside the link and is never uploaded."}</p>
+                <button type="button" className="dw-back" onClick={() => setSending(false)}>{sent ? "done" : "not now"}</button>
+              </form>
+            ) : (
+              <>
+                <button type="button" className="dw-go" onClick={() => setSending(true)}>Send it to someone</button>
+                <p className="dw-links">
+                  <Link href="/projects" onClick={lead}>Follow it to my projects</Link>
+                  <button type="button" onClick={() => act.current?.lap()}>Fly again</button>
+                  <button type="button" onClick={() => act.current?.save()}>Save a picture</button>
+                  <button type="button" onClick={() => act.current?.clear()}>Draw another</button>
+                </p>
+              </>
+            )}
           </div>
         )}
       </section>

@@ -26,6 +26,7 @@ python train.py DATA 13            # minutes
 python train.py DATA 25 resume     # carry on from the last weights
 python export.py DATA              # public/wing-net.bin and results/
 node check-engine.mjs              # the browser engine against PyTorch
+node check-link.mjs               # drawings sent as links, and how each shape flies
 ```
 
 ## Files
@@ -33,7 +34,7 @@ node check-engine.mjs              # the browser engine against PyTorch
 - `wings.py` draws the wings, the sketches and the answers
 - `model.py`, `train.py`, `export.py` the network, its training and the 8-bit export
 - `../../lib/wing-net/engine.ts` runs it in the browser; `kernel.ts` holds the WebAssembly loop
-- `results/` every number: `training.csv`, `evaluation.csv`, `parity.csv`
+- `results/` every number: `training.csv`, `evaluation.csv`, `parity.csv`, `links.csv`, `flight-kinds.csv`
 
 ## What it can't do
 

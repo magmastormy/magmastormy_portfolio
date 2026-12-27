@@ -35,3 +35,34 @@ Code changes live in [CHANGELOG-code.md](CHANGELOG-code.md). Raw numbers are in 
 |---|---|---|
 | WebAssembly SIMD | 5.04e-5 | 15.47 ms |
 | JavaScript | 5.08e-5 | 85.59 ms |
+
+## 2026-12-28: after the drawing
+
+**Links** (`links.csv`, from `check-link.mjs`). A butterfly has to look the same to the person it is sent to.
+
+| Drawing | Points | Characters in the link | Furthest a line moved, out of 1200 |
+|---|---|---|---|
+| Swallowtail | 252 | 179 | 3.8 |
+| One line | 51 | 70 | 3.2 |
+| Star | 91 | 66 | 2.0 |
+| Cat | 151 | 131 | 3.4 |
+| A mad scribble | 3,600 | 2,732 | 27.8 |
+
+- The first version moved the scribble's lines by 348: the simplifying got rougher for every line instead of every round. Fixed.
+- A link cut off at any point is refused, and so were 20,000 random ones.
+
+**Which kind of flyer a shape becomes** (`flight-kinds.csv`, the 800 held-out wings, true shapes). The limits were set from the quartiles of the same wings, so this shows that every kind turns up, not that the rule is right about real butterflies.
+
+| Wanderer | Looper | Darter | Glider | Flutterer |
+|---|---|---|---|---|
+| 27.1% | 23.0% | 20.7% | 17.0% | 12.1% |
+
+**Loading** (production build on the same laptop, headless Chrome, one run each).
+
+| | Before | After |
+|---|---|---|
+| Opening a sent butterfly for the first time: the sender's name shows | 4.1 s | 2.0 s |
+| The first pencil line | 4.8 s | 4.0 s |
+| Home, opening flight starts: site's butterfly / visitor's own | 1.35 s | 1.37 s |
+
+- "Before" waited for the painting shader to compile. It now compiles in the background.

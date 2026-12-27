@@ -21,6 +21,8 @@ import { visits } from "@/lib/visits";
  * events. They add to the page view total, not to the visitor count.
  */
 function withRef(event: BeforeSendEvent): BeforeSendEvent {
+  // a butterfly sent as a link lives after the #, and stays between the two people
+  event = { ...event, url: event.url.split("#")[0] };
   const v = visits();
   if (!v.ref) return event;
   try {
