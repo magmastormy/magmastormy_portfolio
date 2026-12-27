@@ -38,6 +38,7 @@ export const nav = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Projects", href: "/projects" },
+  { label: "Draw a wing", href: "/draw" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -148,13 +149,26 @@ export type Specimen = {
   featured?: boolean;
   /** a main project on /projects: the small thing to play with that shows its idea */
   toy?: "segment" | "diagram" | "votes" | "focus" | "ledger";
+  /** what happens inside, in order: one thing followed from one end to the other */
+  path?: { title: string; stops: Stop[]; /** it can go back from one stop to an earlier one */ back?: { from: number; to: number; note: string } };
 };
+export type Stop = { name: string; note: string; kind?: "frozen" | "learned" | "gate" | "store" };
 
 export const specimens: Specimen[] = [
   {
     title: "Few-Shot Image Segmentation with Foundation Models",
     short: "Few-Shot Segmentation",
     toy: "segment",
+    path: {
+      title: "One photo, from pixels to outline",
+      stops: [
+        { name: "One example", note: "a photo and its outline" },
+        { name: "DINOv2", note: "frozen: describes both photos", kind: "frozen" },
+        { name: "Segment Anything", note: "frozen: proposes the shape", kind: "frozen" },
+        { name: "A small learned step", note: "the only part that trains", kind: "learned" },
+        { name: "The outline", note: "of something it never trained on" },
+      ],
+    },
     featured: true,
     latin: "Paucis exemplis",
     kind: "Research · NJUPT",
@@ -173,6 +187,17 @@ export const specimens: Specimen[] = [
   {
     title: "Architect Pro",
     toy: "diagram",
+    path: {
+      title: "One sentence, from words to diagram",
+      stops: [
+        { name: "Plain words", note: "a line, or a long essay" },
+        { name: "The model writes", note: "Mermaid code, token by token", kind: "learned" },
+        { name: "Does it run?", note: "every draft is validated", kind: "gate" },
+        { name: "Is it good?", note: "scored, and fixed if it drops", kind: "gate" },
+        { name: "The canvas", note: "yours to edit by hand" },
+      ],
+      back: { from: 2, to: 1, note: "repairs itself, up to five times" },
+    },
     featured: true,
     latin: "Architectus clarus",
     kind: "AI tooling",
@@ -191,6 +216,17 @@ export const specimens: Specimen[] = [
   {
     title: "MultiStrategy EA",
     toy: "votes",
+    path: {
+      title: "One trade, from price to order",
+      stops: [
+        { name: "Price", note: "comes in from MetaTrader" },
+        { name: "15+ strategies", note: "in three tiers, each with a view" },
+        { name: "Trained models", note: "over ZeroMQ, or ONNX inside", kind: "learned" },
+        { name: "The vote", note: "weighted; nobody trades alone", kind: "gate" },
+        { name: "The risk gate", note: "exposure, correlation, drawdown, margin", kind: "gate" },
+        { name: "An order", note: "only if all of that agrees" },
+      ],
+    },
     repo: "https://github.com/magmastormy/metatrader-multistrategy-ea",
     featured: true,
     latin: "Mercator consensus",
@@ -225,6 +261,17 @@ export const specimens: Specimen[] = [
   {
     title: "Gates",
     toy: "focus",
+    path: {
+      title: "One session, from start to finish",
+      stops: [
+        { name: "You press start", note: "in the React interface" },
+        { name: "The Rust core", note: "checks every input", kind: "gate" },
+        { name: "Apps", note: "blocked in one of three modes" },
+        { name: "Websites", note: "hosts file, DNS policy, firewall" },
+        { name: "SQLite", note: "remembers the session", kind: "store" },
+        { name: "All put back", note: "even if the app crashes" },
+      ],
+    },
     href: "https://axiom-gates.vercel.app",
     featured: true,
     latin: "Custos silentii",
@@ -244,6 +291,16 @@ export const specimens: Specimen[] = [
   {
     title: "Mutapa",
     toy: "ledger",
+    path: {
+      title: "One payment, from phone to proof",
+      stops: [
+        { name: "The app", note: "Flutter, on the customer’s phone" },
+        { name: "The wallet", note: "US dollars and ZiG, side by side" },
+        { name: "The merchant", note: "found in the directory" },
+        { name: "The ledger", note: "every payment is signed", kind: "store" },
+        { name: "The receipt", note: "always counts as proof" },
+      ],
+    },
     latin: "Mutapa pecunia",
     kind: "Fintech",
     year: "2026",

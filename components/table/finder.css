@@ -31,8 +31,8 @@
 .table-root #t-find { right: 440px; top: 332px; rotate: -5deg; }
 
 @media (max-width: 560px) {
-  .table-root #t-find { right: auto; left: 146px; top: 880px; }
-  .table-root #t-about { left: 22px; top: 888px; }
+  .table-root #t-find { right: auto; left: 146px; top: 970px; }
+  .table-root #t-about { left: 22px; top: 978px; }
   .table-root #seg-words { top: auto; bottom: 0; width: 100%; padding: 60px 22px 24px; background: linear-gradient(transparent, #090b14 34%); }
   .table-root .sw-a { font-size: 21px; }
 }

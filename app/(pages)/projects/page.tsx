@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ContactFooter } from "@/components/ContactFooter";
 import { Work } from "@/components/projects/Work";
 import { Reveal } from "@/components/Reveal";
-import { Label, Perch, column } from "@/components/ui";
-import { site, specimens } from "@/app/content";
+import { Brand, Perch, column } from "@/components/ui";
+import { site } from "@/app/content";
 
 export const metadata: Metadata = {
   title: "Projects · magmastormy",
@@ -15,31 +14,22 @@ export const metadata: Metadata = {
 export default function Projects() {
   return (
     <main className="relative text-neutral-900">
-      <section data-section data-label="Projects" className="pb-4 pt-10 md:pb-6 md:pt-10">
+      <section data-section data-label="Projects" className="pb-24 pt-10 md:pb-32">
         <Reveal className={column}>
           <Perch />
-          <Link
-            data-r
-            href="/"
-            className="text-[11px] font-medium uppercase tracking-[0.34em] text-neutral-900 transition-opacity hover:opacity-60"
-          >
-            {site.name}
-          </Link>
-          <div className="mt-14 md:mt-16">
-            <Label n="01">Projects</Label>
-          </div>
-          <h1 data-r className="font-display mt-10 max-w-[20ch] text-balance text-4xl leading-[1.08] tracking-[-0.02em] md:text-6xl">
-            Things I’ve made. Touch them.
+          <Brand />
+          <h1 data-r className="font-display mt-24 text-balance text-[clamp(56px,9.4vw,148px)] leading-[0.92] tracking-[-0.04em] md:mt-[20svh]">
+            Things I’ve made. <i>Touch&nbsp;them.</i>
           </h1>
-          <p data-r className="mt-8 max-w-[52ch] text-[15px] leading-[1.75] text-neutral-600">
-            Each of these five comes with a small toy that shows the idea behind it. The other six are listed underneath.
+          <p data-r className="mt-10 max-w-[46ch] text-lg leading-[1.65] text-neutral-600">
+            Five rooms, each with something to play with and a look at the machinery behind it. Six more projects wait at the end.
           </p>
         </Reveal>
       </section>
 
       <Work />
 
-      <ContactFooter n={String(specimens.filter((s) => s.toy).length + 3).padStart(2, "0")} />
+      <ContactFooter />
     </main>
   );
 }

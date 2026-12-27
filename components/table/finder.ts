@@ -1,5 +1,5 @@
 /**
- * "Show it one": hold the glass over one butterfly and the table finds the rest.
+ * "Show it one": click the glass over one butterfly and the table finds the rest.
  *
  * It stands in for few-shot segmentation. No model runs here: the table already
  * knows where its butterflies are, and the caption says so. The outlines are
@@ -244,6 +244,7 @@ export function makeFinder(desk: Desk) {
     const all = survey(), first = under(x, y, all);
     if (!first) return false;
     on = true;
+    from = scrollY;
     const mine = ++run, { K } = desk.size();
     const rest = all.filter((t) => t !== first).map((t) => ({ t, d: Math.hypot(t.cx - first.cx, t.cy - first.cy) })).sort((a, b) => a.d - b.d);
     const count = words.querySelector<HTMLElement>(".sw-b")!;
@@ -300,7 +301,11 @@ export function makeFinder(desk: Desk) {
         if (t.label) { const n = note(t, t.label, false); layer.append(n); show(n, at + 160, [{ opacity: 0 }, { opacity: 1 }], 400); }
         timers.push(window.setTimeout(() => { if (t.live) alive("found"); count.innerHTML = `It found <b>${i + 1}</b> more.`; }, at));
       });
-      timers.push(window.setTimeout(() => words.classList.add("sw-done"), still ? 0 : lead + far / SPEED + 500));
+      const told = still ? 0 : lead + far / SPEED + 500;
+      timers.push(window.setTimeout(() => words.classList.add("sw-done"), told));
+      // it says its piece and leaves, unless someone is on their way to the buttons
+      const leave = () => (words.querySelector(".sw-e")!.matches(":hover, :focus-within") ? timers.push(window.setTimeout(leave, 3000)) : end());
+      timers.push(window.setTimeout(leave, told + 10000));
     })().catch((err) => { console.error("[finder]", err); end(); });
     return true;
   }
@@ -322,8 +327,12 @@ export function makeFinder(desk: Desk) {
   // a click anywhere ends it, without also splashing the water underneath
   layer.addEventListener("pointerdown", (e) => e.stopPropagation());
   layer.addEventListener("click", (e) => { e.stopPropagation(); end(); });
+  // so does scrolling on
+  let from = 0;
+  const scrolled = () => { if (on && Math.abs(scrollY - from) > 90) end(); };
+  window.addEventListener("scroll", scrolled, { passive: true });
   words.querySelector(".sw-end")!.addEventListener("click", end);
   words.querySelector(".sw-go")!.addEventListener("click", () => { end(); desk.research(); });
 
-  return { start, end, under, survey, get on() { return on; }, stop() { end(); layer.remove(); words.remove(); svg.remove(); } };
+  return { start, end, under, survey, get on() { return on; }, stop() { end(); window.removeEventListener("scroll", scrolled); layer.remove(); words.remove(); svg.remove(); } };
 }

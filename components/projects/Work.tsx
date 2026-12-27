@@ -5,10 +5,11 @@ import { createPortal } from "react-dom";
 import { specimens, type Specimen } from "@/app/content";
 import { Reveal } from "@/components/Reveal";
 import { CaseStudy, useSpecimenImages } from "@/components/specimens/Collection";
-import { Label, Perch, column } from "@/components/ui";
+import { Perch, column } from "@/components/ui";
 import { Diagram } from "./Diagram";
 import { Focus } from "./Focus";
 import { Ledger } from "./Ledger";
+import { Path } from "./Path";
 import { ShowOne } from "./ShowOne";
 import { Votes } from "./Votes";
 import "./projects.css";
@@ -26,7 +27,6 @@ const main = specimens.filter((s) => s.toy);
 const rest = specimens.filter((s) => !s.toy);
 /** the order they are met on the page, so next and previous in a case study follow it */
 const items = [...main, ...rest];
-const num = (n: number) => String(n).padStart(2, "0");
 
 export function Work() {
   const root = useRef<HTMLDivElement>(null);
@@ -47,34 +47,37 @@ export function Work() {
       {main.map((s, i) => {
         const { Toy, truth } = TOYS[s.toy!];
         return (
-          <section key={s.title} data-section data-project data-label={s.short ?? s.title} className="relative z-10 py-12 md:py-16">
-            <Reveal className={column}>
-              <Perch />
-              <Label n={num(i + 2)}>{s.kind}</Label>
-              <div data-r className="pj-head">
+          <section key={s.title} data-section data-project data-label={s.short ?? s.title} data-room={s.toy} className="room">
+            <Reveal className={`${column} room-in`}>
+              <Perch className="top-16" />
+              <header data-r className="room-head">
+                {pinned(i)}
                 <div>
-                  <h2 className="font-display">{s.title}</h2>
+                  <h2 className="font-display">{s.short ?? s.title}</h2>
                   <p>{s.summary}</p>
                 </div>
-                {pinned(i)}
+              </header>
+              <div data-r className="room-toy">
+                <Toy />
+                <p className="room-truth">{truth}</p>
               </div>
-              <div data-r><Toy /></div>
-              <div data-r className="pj-foot">
-                <p>{truth}</p>
+              {s.path && <Path {...s.path} />}
+              <footer data-r className="room-foot">
+                <p>{s.role}. {s.year}.</p>
                 <span>
-                  <button type="button" onClick={read(i)} aria-label={`Read about ${s.title}`}>How it’s built</button>
-                  {(s.href || s.repo) && <a href={s.href ?? s.repo} target="_blank" rel="noopener noreferrer">{s.href ? "See it live" : "The code"} <span aria-hidden="true">↗</span></a>}
+                  <button type="button" onClick={read(i)} aria-label={`Read about ${s.title}`}>The full story</button>
+                  {(s.href || s.repo) && <a href={s.href ?? s.repo} target="_blank" rel="noopener noreferrer">{s.href ? "See it live" : "Read the code"}</a>}
                 </span>
-              </div>
+              </footer>
             </Reveal>
           </section>
         );
       })}
 
-      <section data-section data-label="More projects" className="relative z-10 py-12 md:py-16">
+      <section data-section data-label="More projects" className="relative z-10 pb-12 pt-24 md:pb-16 md:pt-36">
         <Reveal className={column}>
           <Perch />
-          <Label n={num(main.length + 2)}>More projects</Label>
+          <h2 data-r className="big font-display">And {["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"][rest.length] ?? rest.length} more.</h2>
           <ul className="pj-list">
             {rest.map((s, i) => (
               <li key={s.title} data-r data-project>

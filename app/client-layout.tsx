@@ -27,7 +27,8 @@ export function ClientLayout({
   // they stay mounted (and keep their WebGL contexts) while the visitor moves
   // between pages — no repaint, no shader recompile on every switch.
   const pathname = usePathname();
-  const reading = pathname !== "/";
+  // the desk and the drawing pages each have a butterfly of their own
+  const reading = !["/", "/draw", "/for-you"].includes(pathname);
   return (
     <html lang="en" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
       <head>

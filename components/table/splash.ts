@@ -3,6 +3,7 @@ import { paint } from "@/components/butterfly/rasterize";
 import { WingBeat } from "@/components/butterfly/wingbeat";
 import { dropIntoWater } from "@/components/water/Ripples";
 import { onTheme } from "@/lib/theme";
+import { visitorButterfly, wingsOf } from "@/lib/visitor-butterfly";
 
 /**
  * The splash, and the loading screen: it plays for everyone, on every load.
@@ -109,10 +110,13 @@ export function runSplash(
     const weak = (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4 || window.matchMedia("(pointer: coarse)").matches;
     const k = clamp(heroPose(innerWidth, innerHeight).s * Math.min(dpr, 1.5), 1, weak ? 1.6 : 2.4);
     const size = { W: Math.round(600 * k), H: Math.round(1200 * k), BW: Math.round(BODY_BOX.w * k), BH: Math.round(BODY_BOX.h * k) };
-    const [{ ButterflyScene }, fore, hind, body] = await Promise.all([
+    // the one they drew, if they have let one fly on /draw
+    const theirs = visitorButterfly();
+    const [{ ButterflyScene }, { fore, hind }, body] = await Promise.all([
       sceneModule ?? import("@/components/butterfly/scene"),
-      paint(forewingSVG(size.W, size.H), size.W, size.H),
-      paint(hindwingSVG(size.W, size.H), size.W, size.H),
+      (theirs ? wingsOf(theirs, size.W, size.H).catch(() => null) : Promise.resolve(null)).then(
+        async (w) => w ?? { fore: await paint(forewingSVG(size.W, size.H), size.W, size.H), hind: await paint(hindwingSVG(size.W, size.H), size.W, size.H) },
+      ),
       paint(bodySVG(size.BW, size.BH), size.BW, size.BH),
     ]);
     if (over) return;
@@ -156,7 +160,7 @@ export function runSplash(
     performance.mark("splash:flying"); // visible in DevTools, Performance
     cover.classList.add("flying"); // the little one hands over
 
-    const wings = new WingBeat();
+    const wings = new WingBeat(theirs?.how);
     let clock = reduce ? FLY : 0;
     let glideFrom = Infinity; // when it starts shrinking into place
     let heading: number | null = null;
@@ -214,9 +218,10 @@ export function runSplash(
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const real = (now - last) / 1000, dt = Math.min(0.05, real);
       last = now;
-      clock += dt;
+      // the opening runs on real time: a slow machine sees fewer frames of it, not a longer wait
+      clock += Math.min(0.25, real);
       if (!scene.lowPower && dt > 0.03 && ++slow > 40) scene.setLowPower();
       if (innerWidth !== vw || innerHeight !== vh) {
         vw = innerWidth;
